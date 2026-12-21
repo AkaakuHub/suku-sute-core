@@ -7,7 +7,6 @@ import type { LiveTokenCardEffect } from './deckActionTypes.ts';
 import type { LiveBoostTokenCardEffect } from './deckActionTypes.ts';
 import type { LiveSwitchTokenCardDeckEffect } from './deckActionTypes.ts';
 import { requireDetails } from './deckActionDetails.ts';
-import { resolveTokenCardSeriesIds } from './deckActionDetails.ts';
 import { requireEnum } from './deckActionDetails.ts';
 import { requireSafeInteger } from './deckActionDetails.ts';
 import { requirePositiveDetail } from './deckActionDetails.ts';
@@ -29,14 +28,15 @@ export function createLiveTokenCardEffect(effect: LiveSkillEffect): LiveTokenCar
     ],
     'TokenCard',
     ['TOKEN_CARD_ABILITY_LEVEL_REFERENCE'],
-    [],
-    ['TOKEN_CARD_RESOURCE_ID'],
+    ['TOKEN_CARD_SERIES_ID'],
   );
-  const resourceDetail = details.get('TOKEN_CARD_RESOURCE_ID');
-  const tokenCardSeriesIds = resolveTokenCardSeriesIds(
-    details.get('TOKEN_CARD_SERIES_ID'),
-    resourceDetail,
-  );
+  const tokenCardSeriesIds = [
+    requirePositiveParam(
+      details.get('TOKEN_CARD_SERIES_ID'),
+      'TOKEN_CARD_SERIES_ID',
+      'TokenCard series ID',
+    ),
+  ];
   return {
     effectId: effect.id,
     resourceId: requirePositiveDetail(details, 'TOKEN_CARD_RESOURCE_ID', 'TokenCard resource ID'),

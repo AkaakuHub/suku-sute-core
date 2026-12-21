@@ -107,11 +107,11 @@ test('ActionType28は能力level参照の有無を含む保存masterのtoken des
       detail('TOKEN_CARD_SKILL_CARD_SKILL_SERIES_ID', 80115010),
       detail('TOKEN_CARD_ABILITY_CARD_SKILL_SERIES_ID', 90115010),
       detail('TOKEN_CARD_CARD_COUNT', 2),
-      detail('TOKEN_CARD_SERIES_ID', 802142000120),
+      detail('TOKEN_CARD_SERIES_ID', 802142000120, 'TOKEN_CARD_SERIES_ID', '3'),
     ]),
   );
   expect(token.abilityLevelReference).toBe('none');
-  expect(token.tokenCardSeriesIds).toEqual([802142000120]);
+  expect(token.tokenCardSeriesIds).toEqual([3]);
   expect(
     createLiveTokenCardEffect(
       effect(28, [
@@ -121,21 +121,21 @@ test('ActionType28は能力level参照の有無を含む保存masterのtoken des
         detail('TOKEN_CARD_SKILL_CARD_SKILL_SERIES_ID', 80115010),
         detail('TOKEN_CARD_ABILITY_CARD_SKILL_SERIES_ID', 90115010),
         detail('TOKEN_CARD_CARD_COUNT', 0),
-        detail('TOKEN_CARD_SERIES_ID', 802142000120),
+        detail('TOKEN_CARD_SERIES_ID', 802142000120, 'TOKEN_CARD_SERIES_ID', '3'),
       ]),
     ).cardCount,
   ).toBe(0);
   expect(
     createLiveTokenCardEffect(
       effect(28, [
-        detail('TOKEN_CARD_RESOURCE_ID', 80315231, 'TOKEN_CARD_SERIES_ID', '27', '123'),
+        detail('TOKEN_CARD_RESOURCE_ID', 80315231),
         detail('TOKEN_CARD_STYLE_TYPE', 2),
         detail('TOKEN_CARD_MOOD_TYPE', 3),
         detail('TOKEN_CARD_SKILL_CARD_SKILL_SERIES_ID', 80115010),
         detail('TOKEN_CARD_ABILITY_CARD_SKILL_SERIES_ID', 90115010),
         detail('TOKEN_CARD_CARD_COUNT', 1),
         detail('TOKEN_CARD_ABILITY_LEVEL_REFERENCE', 1),
-        detail('TOKEN_CARD_SERIES_ID', 123),
+        detail('TOKEN_CARD_SERIES_ID', 123, 'TOKEN_CARD_SERIES_ID', '27'),
       ]),
     ).abilityLevelReference,
   ).toBe('special-appeal');

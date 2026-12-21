@@ -58,33 +58,6 @@ function validateDetailParams(
   );
 }
 
-export function resolveTokenCardSeriesIds(
-  seriesDetail: LiveSkillEffect['details'][number] | undefined,
-  resourceDetail: LiveSkillEffect['details'][number] | undefined,
-): readonly number[] {
-  if (seriesDetail === undefined || resourceDetail === undefined) {
-    throw new Error('Live TokenCard series details are absent');
-  }
-  const seriesParams = resourceDetail.params.map((param) => {
-    if (param.paramType !== 'TOKEN_CARD_SERIES_ID' || !/^[1-9]\d*$/.test(param.paramValue)) {
-      throw new Error('Live TokenCard series parameter is invalid');
-    }
-    const seriesId = Number(param.paramValue);
-    if (!Number.isSafeInteger(seriesId)) {
-      throw new Error('Live TokenCard series parameter is invalid');
-    }
-    return seriesId;
-  });
-  if (seriesParams.length > 0) {
-    const resourceId = Number(resourceDetail.id);
-    if (!Number.isSafeInteger(resourceId) || seriesDetail.effectValue !== resourceId) {
-      throw new Error('Live TokenCard series detail reference is invalid');
-    }
-    return seriesParams;
-  }
-  return [requirePositiveInteger(seriesDetail.effectValue, 'TokenCard series ID')];
-}
-
 export function requireEnum<Value>(
   details: ReadonlyMap<string, LiveSkillEffect['details'][number]>,
   name: string,
