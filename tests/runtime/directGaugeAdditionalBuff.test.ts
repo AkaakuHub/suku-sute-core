@@ -19,8 +19,12 @@ test('Mental回復追加buffは対象cardの次回回復へ適用して使用回
     additionalBuffEffect(32, 'RECOVER_MENTAL', 1031),
     input,
   );
-  const applied = applyLiveDirectGaugeAdditionalBuffs(activated, 'mental', card, 20);
+  const decrease = applyLiveDirectGaugeAdditionalBuffs(activated, 'mental', card, -3000);
+  const zero = applyLiveDirectGaugeAdditionalBuffs(decrease.state, 'mental', card, 0);
+  const applied = applyLiveDirectGaugeAdditionalBuffs(zero.state, 'mental', card, 20);
 
+  expect(decrease.value).toBe(-3000);
+  expect(zero.value).toBe(0);
   expect(applied.value).toBe(30);
   expect(applied.state.mental).toEqual([]);
 });

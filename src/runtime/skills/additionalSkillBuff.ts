@@ -144,6 +144,7 @@ export function applyLiveAdditionalSkillBuffs(
   if (!Number.isFinite(value)) {
     throw new Error('Live additional skill buff value is invalid');
   }
+  if (value <= 0) return { buffs, value };
   const matchingIds = new Set(
     buffs
       .filter((buff) =>
