@@ -1,3 +1,4 @@
+import { liveDeckSkillCostDelta } from '../../runtime/skills/skillCostBuff.ts';
 import { liveCurrentHandCardInstanceIds } from '../../runtime/cards/liveHand.ts';
 import { boardCardIds } from './deckBoard.ts';
 import { liveBoardState } from '../../runtime/cards/deckBoardState.ts';
@@ -38,17 +39,12 @@ export function applyDeckSkillCostChange(
   if (targets.length === 0) return state;
   const rawNum = Number(BigInt.asIntN(32, BigInt(Math.trunc(effect.num))));
   let next = state;
-  let amount: number;
-  if (rawNum < 0) {
+  const amount = liveDeckSkillCostDelta(rawNum, addValue, multiplier, (base) => {
     if (!source) throw new Error('デッキカードのスキルコスト変更元がありません。');
-    const base = Math.fround(Math.abs(Math.fround(rawNum - addValue)) * Math.fround(multiplier));
     const boosted = applyAction52SkillBoost(next, source, base);
     next = boosted.state;
-    const buffValue = toInt32(boosted.value);
-    amount = -toInt32(Math.fround(buffValue / 10_000));
-  } else {
-    amount = toInt32(Math.fround(rawNum / 10_000));
-  }
+    return boosted.value;
+  });
   return {
     ...next,
     onceSkillCostChanges: targets.reduce(
@@ -59,10 +55,4 @@ export function applyDeckSkillCostChange(
       next.onceSkillCostChanges,
     ),
   };
-}
-
-function toInt32(value: number): number {
-  if (!Number.isFinite(value) || value < -2_147_483_648 || value > 2_147_483_647)
-    return -2_147_483_648;
-  return Math.trunc(value);
 }

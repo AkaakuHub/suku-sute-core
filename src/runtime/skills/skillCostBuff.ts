@@ -1,6 +1,7 @@
+import { liveBoardState, type LiveDeckBoardState } from '../cards/deckBoardState.ts';
 import type { LiveCardIdentity } from '../cards/cardIdentity.ts';
 import type { LiveSkillEffect } from './skillTypes.ts';
-import { floatToInt32 } from '../numeric.ts';
+import { ceilToInt32, floatToInt32 } from '../numeric.ts';
 import {
   requireLiveSkillEffectDetails,
   requireLiveSkillEffectDetailValue,
@@ -14,6 +15,7 @@ const skillCostDetailTypes = [
 ] as const;
 
 type LiveSkillCostBuffTarget =
+  | Readonly<{ kind: 'instance'; id: number }>
   | Readonly<{ kind: 'all' }>
   | Readonly<{ kind: 'member'; charactersId: number }>
   | Readonly<{ kind: 'main-effect'; mainEffect: number }>
@@ -32,6 +34,7 @@ export type LiveSkillCostBuff = Readonly<{
 
 export type LiveSkillCostBuffCard = Readonly<
   LiveCardIdentity & {
+    cardInstanceId?: number;
     mainEffect: number;
     tokenCardSeriesIds: readonly number[];
   }
@@ -46,7 +49,7 @@ export function createLiveSkillCostBuffState(): LiveSkillCostBuffState {
   return { continuous: [], once: [] };
 }
 
-export function createLiveSkillCostBuff(effect: LiveSkillEffect): LiveSkillCostBuff {
+function deckCostChange(effect: LiveSkillEffect) {
   if (effect.actionType !== 29) {
     throw new Error('Live skill cost buff action type is invalid');
   }
@@ -60,7 +63,7 @@ export function createLiveSkillCostBuff(effect: LiveSkillEffect): LiveSkillCostB
     'CHANGE_DECK_AP_NUM',
     'SkillCostBuff',
   );
-  if (!Number.isSafeInteger(deltaRaw) || deltaRaw % 10_000 !== 0) {
+  if (!Number.isSafeInteger(deltaRaw)) {
     throw new Error('Live SkillCostBuff AP value is unsupported');
   }
   const range = resolveRange(
@@ -81,10 +84,67 @@ export function createLiveSkillCostBuff(effect: LiveSkillEffect): LiveSkillCostB
   }
   return {
     effectId: effect.id,
-    deltaAp: deltaRaw / 10_000,
+    deltaRaw,
     range,
     target: resolveTarget(targetType, targetId),
   };
+}
+
+export function createLiveSkillCostBuff(effect: LiveSkillEffect): LiveSkillCostBuff {
+  const { deltaRaw, ...buff } = deckCostChange(effect);
+  return { ...buff, deltaAp: deltaRaw / 10000 };
+}
+
+export function liveDeckSkillCostDelta(
+  raw: number,
+  addValue: number,
+  multiplier: number,
+  boost: (value: number) => number,
+) {
+  if (raw >= 0) return ceilToInt32(Math.fround(raw / 10000));
+  const base = Math.abs(Math.fround(Math.fround(raw - addValue) * Math.fround(multiplier)));
+  return -ceilToInt32(Math.fround(ceilToInt32(boost(base)) / 10000));
+}
+
+export function activateLiveDeckSkillCostChange(
+  state: LiveSkillCostBuffState,
+  effect: LiveSkillEffect,
+  board: LiveDeckBoardState,
+  cards: readonly (LiveCardIdentity & {
+    cardInstanceId: number;
+    skillMainEffect: number;
+    tokenCardSeriesIds: readonly number[];
+  })[],
+  power: { addValue: number; multiplyFactor: number },
+  boost: (value: number) => number,
+): LiveSkillCostBuffState {
+  const buff = deckCostChange(effect);
+  const byId = new Map(cards.map((card) => [card.cardInstanceId, card]));
+  const targets = board.cards.filter(({ cardInstanceId, boardState }) => {
+    if (
+      boardState === liveBoardState.exclusion ||
+      (buff.range === 'hand' && boardState !== liveBoardState.hand) ||
+      (buff.range === 'deck' && boardState !== liveBoardState.deck)
+    )
+      return false;
+    const card = byId.get(cardInstanceId);
+    if (!card) throw Error('Missing AP target card: ' + cardInstanceId);
+    return matchesTarget(buff.target, { ...card, mainEffect: card.skillMainEffect });
+  });
+  if (!targets.length) return state;
+  const deltaAp = liveDeckSkillCostDelta(
+    buff.deltaRaw,
+    power.addValue,
+    power.multiplyFactor,
+    boost,
+  );
+  const once = targets.map(({ cardInstanceId }): LiveSkillCostBuff => ({
+    effectId: buff.effectId,
+    deltaAp,
+    range: 'all',
+    target: { kind: 'instance', id: cardInstanceId },
+  }));
+  return { ...state, once: [...state.once, ...once] };
 }
 
 export function addLiveSkillCostBuff(
@@ -178,6 +238,8 @@ function buffAppliesToLocation(range: LiveSkillCostBuffRange, location: 'hand' |
 
 function matchesTarget(target: LiveSkillCostBuffTarget, card: LiveSkillCostBuffCard): boolean {
   switch (target.kind) {
+    case 'instance':
+      return target.id === card.cardInstanceId;
     case 'all':
       return true;
     case 'member':
