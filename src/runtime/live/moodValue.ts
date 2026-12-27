@@ -106,14 +106,18 @@ export function advanceLiveMoodValueBuffs(
 export function resolveLiveMoodValue(
   baseValue: number | null,
   buffs: readonly LiveMoodValueBuff[],
+  sectionDelta: number,
 ): number | null {
   if (baseValue === null) return null;
-  if (!Number.isSafeInteger(baseValue)) {
+  if (!Number.isSafeInteger(baseValue) || !Number.isSafeInteger(sectionDelta)) {
     throw new Error('Live Mood base value is invalid');
   }
-  const value = buffs.reduce((current, buff) => {
-    return buff.calculation === 'fixed' ? buff.value : Math.fround(current + buff.value);
-  }, baseValue);
+  const value = buffs.reduce(
+    (current, buff) => {
+      return buff.calculation === 'fixed' ? buff.value : Math.fround(current + buff.value);
+    },
+    Math.fround(baseValue + sectionDelta),
+  );
   return Math.trunc(Math.min(100, Math.max(-100, value)));
 }
 
