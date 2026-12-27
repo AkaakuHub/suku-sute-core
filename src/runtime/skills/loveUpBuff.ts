@@ -197,15 +197,11 @@ export function advanceLiveLoveUpBuffState(
   };
 }
 
-export function consumeLiveLoveUpBuffDisableEvent(
+export function consumeLiveLoveUpBuffsAfterCollection(
   state: LiveLoveUpBuffState,
-  event: 'collect' | 'touch',
 ): LiveLoveUpBuffState {
-  const disabledType = event === 'collect' ? 1 : 2;
-  return {
-    ...state,
-    effects: state.effects.filter((effect) => effect.disabledType !== disabledType),
-  };
+  // 解除種別1・2はどちらも通常回収の加点後に通知される。
+  return { ...state, effects: state.effects.filter((effect) => effect.disabledType === 0) };
 }
 
 export function liveLoveUpBonusScoreValue(state: LiveLoveUpBuffState): number {

@@ -1,7 +1,9 @@
 import { expect, test } from 'vite-plus/test';
 import {
+  activateLiveConvertedLoveUpBuff,
   activateLiveLoveUpAdditionalBuff,
   activateLiveLoveUpBuff,
+  consumeLiveLoveUpBuffsAfterCollection,
   createLiveLoveUpBuffState,
   liveLoveUpBonusScoreValue,
 } from '../../src/runtime/skills/loveUpBuff.ts';
@@ -88,6 +90,24 @@ test('同じLOVE additional buffの再発動を重ねて使用回数を個別に
 
   expect(result.effectAmount).toBeGreaterThan(singleResult.effectAmount);
   expect(result.state.additionalBuffs).toEqual([]);
+});
+
+test('通常回収の加点後に解除種別1と2のLOVE UPを終了する', () => {
+  let state = createLiveLoveUpBuffState();
+  for (const [disabledType, value] of [
+    [0, 10],
+    [1, 20],
+    [2, 30],
+  ] as const) {
+    state = activateLiveConvertedLoveUpBuff(
+      state,
+      { effectId: String(disabledType), value, disabledType, duration: { kind: 'full-end' } },
+      { card },
+    ).state;
+  }
+
+  expect(liveLoveUpBonusScoreValue(state)).toBe(60);
+  expect(liveLoveUpBonusScoreValue(consumeLiveLoveUpBuffsAfterCollection(state))).toBe(10);
 });
 
 const card = {
