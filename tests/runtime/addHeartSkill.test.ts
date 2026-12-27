@@ -7,6 +7,7 @@ test('Add Heartはruntime順でMood、発動power、SkillBoostを比率へ適用
     resolveLiveAddHeartOption(effect(1, 1, 2_500), {
       currentMoodValue: 2,
       power: { addValue: 0.1, multiplyFactor: 2, effectPower: 0.5 },
+      applyHeartUp: (value) => value,
       applySkillBoost: (value) => {
         boostedValues.push(value);
         return value * 1.25;
@@ -25,6 +26,7 @@ test('Add Heartの固定個数とSECTION寿命はruntimeのOptionExtraHeart値�
     resolveLiveAddHeartOption(effect(2, 3, 2), {
       currentMoodValue: 0,
       power: { addValue: 0, multiplyFactor: 1, effectPower: 1 },
+      applyHeartUp: (value) => value,
       applySkillBoost: (value) => value,
     }),
   ).toEqual({
@@ -32,6 +34,17 @@ test('Add Heartの固定個数とSECTION寿命はruntimeのOptionExtraHeart値�
     lifeTimeSeconds: 9999,
     effectPower: 1,
   });
+});
+
+test('ハート獲得補正の前は固定個数だけを切り上げ、補正後に増幅する', () => {
+  const input = {
+    currentMoodValue: 0,
+    power: { addValue: 0, multiplyFactor: 1, effectPower: 1 },
+    applyHeartUp: (value: number) => Math.fround(value * 1.73),
+    applySkillBoost: (value: number) => value * 2,
+  };
+  expect(resolveLiveAddHeartOption(effect(1, 3, 0), input).calculation.value).toBe(6);
+  expect(resolveLiveAddHeartOption(effect(2, 3, 0), input).calculation.value).toBe(8);
 });
 
 function effect(calculationType: 1 | 2, displayTimeType: 1 | 2 | 3, displayTime: number) {

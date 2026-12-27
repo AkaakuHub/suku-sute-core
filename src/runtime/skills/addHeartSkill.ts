@@ -20,6 +20,7 @@ export function resolveLiveAddHeartOption(
   input: Readonly<{
     currentMoodValue: number;
     power: LiveSkillEffectPower;
+    applyHeartUp: (value: number) => number;
     applySkillBoost: (value: number) => number;
   }>,
 ): LiveAddHeartOption {
@@ -56,7 +57,8 @@ export function resolveLiveAddHeartOption(
     Math.fround(Math.fround(moodValue + baseValue) + input.power.addValue) *
       input.power.multiplyFactor,
   );
-  const roundedValue = Math.ceil(poweredValue);
+  const heartValue = calculationType === 1 ? poweredValue : Math.ceil(poweredValue);
+  const roundedValue = Math.ceil(input.applyHeartUp(heartValue));
   const boostedValue = roundedValue > 0 ? Math.ceil(input.applySkillBoost(roundedValue)) : 0;
   const displayTimeType = requireValue(details, 'HEART_DISPLAY_TIME_TYPE');
   const displayTime = requireValue(details, 'HEART_DISPLAY_TIME');
