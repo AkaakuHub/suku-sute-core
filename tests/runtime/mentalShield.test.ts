@@ -87,3 +87,16 @@ function mentalShieldEffect(
 function detail(id: string, detailType: string, effectValue: number) {
   return { id, detailType, targetMood: 0, effectValue, params: [] };
 }
+
+test('適用回数0は回数制限を設けず耐久値を消費する', () => {
+  const shield = activateLiveMentalShield(
+    createLiveMentalShieldState(),
+    mentalShieldEffect(1, 20_000, 0, 3, 0),
+    activationInput,
+  );
+  const first = applyLiveMentalShieldDamage(shield.state, 6);
+  expect(first.state[0]?.remainingApplications).toBe(0);
+  const second = applyLiveMentalShieldDamage(first.state, 6);
+  expect(second.remainingDamage).toBe(2);
+  expect(second.state).toEqual([]);
+});

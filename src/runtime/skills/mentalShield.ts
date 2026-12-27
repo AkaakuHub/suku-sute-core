@@ -68,7 +68,7 @@ export function activateLiveMentalShield(
     throw new Error('Live Mental Shield durability type differs');
   }
   const remainingApplications = requireValue(details, 'MENTAL_SHIELD_APPLY_COUNT');
-  if (remainingApplications < 1) {
+  if (remainingApplications < 0) {
     throw new Error('Live Mental Shield application count is invalid');
   }
   const calculatedValue = calculateDurability(details, input);
@@ -125,7 +125,7 @@ export function applyLiveMentalShieldDamage(
   while (remainingDamage > 0 && remainingShields.length > 0) {
     const shield = remainingShields[0];
     if (shield === undefined) break;
-    if (shield.remainingApplications < 1) {
+    if (shield.remainingApplications < 0) {
       remainingShields.shift();
       continue;
     }
@@ -137,9 +137,9 @@ export function applyLiveMentalShieldDamage(
       remainingShields.shift();
       continue;
     }
-    const remainingApplications = shield.remainingApplications - 1;
+    const remainingApplications = Math.max(0, shield.remainingApplications - 1);
     remainingShields.shift();
-    if (remainingApplications > 0) {
+    if (shield.remainingApplications === 0 || remainingApplications > 0) {
       remainingShields.unshift({
         ...shield,
         durability: {
