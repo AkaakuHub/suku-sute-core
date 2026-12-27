@@ -64,7 +64,9 @@ export function liveAdditionalBuffTargetMatches(
 export function validateLiveAdditionalBuffCard(card: LiveAdditionalBuffCard): void {
   if (
     !Number.isSafeInteger(card.charactersId) ||
-    card.charactersId < 1 ||
+    card.charactersId < 0 ||
+    (card.charactersId === 0 &&
+      (card.unitIds.length !== 0 || card.tokenCardSeriesIds.length === 0)) ||
     [card.unitIds, card.tokenCardSeriesIds, card.skillTokenCardSeriesIds].some(
       (values) =>
         new Set(values).size !== values.length ||

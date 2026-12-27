@@ -155,3 +155,14 @@ function paramDetail(id: string, detailType: string, paramValue: string) {
     params: [{ paramType: detailType, paramValue }],
   };
 }
+
+test('メンバーを持たないトークンはコンボの対象にしない', () => {
+  const state = createLiveComboInduceState();
+  expect(
+    notifyLiveComboInduceSkillActivation(state, {
+      currentTimeSeconds: 1,
+      characterId: 0,
+      consumeAp: 2,
+    }),
+  ).toBe(state);
+});

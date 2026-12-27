@@ -131,7 +131,7 @@ export function notifyLiveComboInduceSkillActivation(
     !Number.isFinite(input.currentTimeSeconds) ||
     input.currentTimeSeconds < 0 ||
     !Number.isSafeInteger(input.characterId) ||
-    input.characterId <= 0 ||
+    input.characterId < 0 ||
     !Number.isSafeInteger(input.consumeAp) ||
     input.consumeAp < 0
   ) {
