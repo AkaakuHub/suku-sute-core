@@ -1,3 +1,4 @@
+import type { LiveDeckDrawContextState } from '../cards/cardDraw.ts';
 import { liveEmbeddedSkillEffectReferenceIds } from './embeddedSkillEffectReferences.ts';
 import { liveAdditionalHeartEmbeddedSkillEffectIds } from './additionalHeartInduce.ts';
 import { liveBranchEmbeddedSkillEffectIds } from './branchSkill.ts';
@@ -30,6 +31,7 @@ export function advanceLiveHandPermanentState(
     effects: readonly LiveSkillEffect[];
   }>[],
   handCardInstanceIds: readonly number[],
+  drawType: LiveDeckDrawContextState['currentDrawType'],
 ): LiveHandPermanentTransition {
   if (new Set(handCardInstanceIds).size !== handCardInstanceIds.length) {
     throw new Error('Live HandPermanent hand cards are duplicated');
@@ -54,7 +56,11 @@ export function advanceLiveHandPermanentState(
       ...entry,
       activeEffectId: currentByKey.get(entryKey(entry))?.activeEffectId ?? null,
     })),
-    activated: expected.filter((entry) => !currentKeys.has(entryKey(entry))),
+    // LiveStartでも手札への進入は記録し、次の補充で初手の901が遅れて発動するのを防ぐ。
+    activated: expected.filter(
+      (entry) =>
+        !currentKeys.has(entryKey(entry)) && (drawType !== 0 || entry.effect.actionType !== 901),
+    ),
     deactivated: state.filter((entry) => !expectedKeys.has(entryKey(entry))),
   };
 }
