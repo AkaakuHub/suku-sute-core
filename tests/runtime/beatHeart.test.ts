@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { calculateLiveBeatHeart } from '../../src/runtime/live/beatHeart.ts';
+import { calculateLiveBeatHeart, liveMusicBeatPoint } from '../../src/runtime/live/beatHeart.ts';
 import { calculateLiveSkillHeartCreateCount } from '../../src/runtime/live/heartCreation.ts';
 
 test('Live Beat Heartはカードごとに切り上げて平均しbuffとratioを順番どおり適用する', () => {
@@ -84,4 +84,21 @@ test('スキルハートはビートハート加算後の個数に回数を掛�
   expect(calculateLiveSkillHeartCreateCount({ kind: 'beat-ratio', value: 10 }, 1, beatCount)).toBe(
     30,
   );
+});
+
+test('楽曲のBP係数を単精度倍率へ変換してからハート数を切り上げる', () => {
+  const musicBeatPoint = liveMusicBeatPoint(10_112);
+  expect(musicBeatPoint).toBe(Math.fround(1.0112));
+  expect(liveMusicBeatPoint(0)).toBe(0);
+  expect(
+    calculateLiveBeatHeart(
+      {
+        cards: [{ beatPoint: 100, goodMood: 1 }],
+        musicBeatPoint,
+        moodValue: 0,
+        heartAppearRatio: 1,
+      },
+      { applyBeatPointBuff: (value) => value, applyBeatHeartBuff: null },
+    ).createCount,
+  ).toBe(2);
 });

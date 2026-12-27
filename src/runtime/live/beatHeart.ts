@@ -40,6 +40,14 @@ export type LiveBeatHeartSkillEffect = Readonly<{
   }>[];
 }>;
 
+// QuestLiveHeartController.Initialize: _musicBeatPoint = (float)Musics.BeatPointCoefficient / 10000f
+export function liveMusicBeatPoint(coefficient: number): number {
+  if (!Number.isSafeInteger(coefficient) || coefficient < 0) {
+    throw new Error('Live BeatPointCoefficient is invalid');
+  }
+  return Math.fround(Math.fround(coefficient) / 10_000);
+}
+
 export function calculateLiveBeatHeart(
   input: Readonly<{
     cards: readonly LiveBeatHeartCard[];
