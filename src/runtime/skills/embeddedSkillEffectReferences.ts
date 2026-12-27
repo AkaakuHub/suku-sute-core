@@ -4,6 +4,7 @@ const directReferenceDetailTypes = new Map<number, ReadonlySet<string>>([
   [12, new Set(['BRANCH_EFFECT_ID1', 'BRANCH_EFFECT_ID2'])],
   [27, new Set(['GET_ADDITIONAL_HEART_EFFECT_ID'])],
   [901, new Set(['DRAW_SUCCESS_INDUCE_EFFECT_ID1', 'DRAW_SUCCESS_INDUCE_EFFECT_ID2'])],
+  [903, new Set(['HAND_INDUCE_EFFECT_ID1'])],
   [904, new Set(['HAND_PERMANENT_EFFECT_ID1'])],
   [907, new Set(['EFFECT_INDUCE_EFFECT_ID1'])],
 ]);

@@ -1,3 +1,4 @@
+import { collectHandHearts } from '../../runtime/skills/handInduce.ts';
 import {
   notifyLiveHandCardStatsSkillUse,
   advanceLiveHandCardStatsSection,
@@ -73,19 +74,20 @@ export function notifyHandHeartCollect(
       const trigger = inducer.trigger;
       if (!inducer.effects.length || trigger.kind !== 'heart-quantity-count') continue;
       const key = handInducerStateKey(card.cardInstanceId, inducer.sourceEffectId);
-      const count = int32((collectionCounts[key] ?? 0) + int32(collectedCount));
-      collectionCounts[key] = count;
-      const activationCount = int32(activationCounts[key] ?? 0);
-      if (
-        (inducer.limit !== undefined &&
-          int32(inducer.limit) !== 0 &&
-          int32(inducer.limit) <= activationCount) ||
-        count < int32(trigger.count)
-      )
-        continue;
-      collectionCounts[key] = 0;
+      const counter = {
+        handActivateCount: int32(activationCounts[key] ?? 0),
+        handHeartCollectCount: collectionCounts[key] ?? 0,
+      };
+      const updated = collectHandHearts(
+        counter,
+        collectedCount,
+        int32(trigger.count),
+        int32(inducer.limit ?? 0),
+      );
+      collectionCounts[key] = updated.handHeartCollectCount;
+      if (updated.handActivateCount === counter.handActivateCount) continue;
       next = applyEffects(next, inducer.effects, card, apply);
-      activationCounts[key] = int32(activationCount + 1);
+      activationCounts[key] = updated.handActivateCount;
     }
   }
   return {
