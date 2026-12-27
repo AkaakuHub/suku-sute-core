@@ -13,7 +13,7 @@ const available = {
   ableUseSkill: true,
   mentalDown: false,
   allSkillsCostOver: false,
-  deltaTimeSeconds: 0,
+  deltaTimeSeconds: 0.05,
 };
 const waiting = () =>
   advanceLiveWaitMode({ ...createLiveWaitMode(), kind: 'force-reserved' }, available);
@@ -134,4 +134,16 @@ it('APKと同じFloat32の21フレームで待機クールタイムが終わり�
   expect(advanced.remainingCoolTimeSeconds).toBe(-6.332993507385254e-8);
   expect(advanced.kind).toBe('initial');
   expect(advanceLiveWaitMode(advanced, input).remainingCoolTimeSeconds).toBe(-6.332993507385254e-8);
+});
+
+it('開始時の50msだけ停止を保留し、設定を切り替えても初期化しない', () => {
+  const start = createLiveWaitMode();
+  expect(start.remainingCoolTimeSeconds).toBe(Math.fround(0.05));
+  const first = advanceLiveWaitMode(start, { ...available, deltaTimeSeconds: 0.049 });
+  expect(first.previousAvailableCards).toBe(0);
+  expect(first.remainingCoolTimeSeconds).toBeGreaterThan(0);
+  const off = advanceLiveWaitMode(first, { ...available, enabled: false, deltaTimeSeconds: 0.002 });
+  expect(off.remainingCoolTimeSeconds).toBeLessThan(0);
+  const on = advanceLiveWaitMode(off, { ...available, deltaTimeSeconds: 0 });
+  expect(on.previousAvailableCards).toBe(3);
 });

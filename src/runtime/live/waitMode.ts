@@ -12,7 +12,7 @@ export type LiveWaitModeState = Readonly<{
 export function createLiveWaitMode(): LiveWaitModeState {
   return {
     kind: 'disabled',
-    remainingCoolTimeSeconds: 0,
+    remainingCoolTimeSeconds: Math.fround(0.05),
     previousAvailableCards: 0,
     previousAp: 0,
   };
@@ -54,18 +54,22 @@ export type LiveWaitModeInput = Readonly<{
 
 export function advanceLiveWaitMode(
   state: LiveWaitModeState,
-  input: LiveWaitModeInput,
+  input:
+    | LiveWaitModeInput
+    | Readonly<{ enabled: false; ap: LiveApGaugeState; deltaTimeSeconds: number }>,
 ): LiveWaitModeState {
   if (!Number.isFinite(input.deltaTimeSeconds) || input.deltaTimeSeconds < 0) {
     throw new Error('自動停止の経過時間が正しくありません。');
   }
-  if (!input.enabled) return { ...createLiveWaitMode(), previousAp: input.ap.currentAp };
-  if (state.kind === 'waiting') return state;
-  if (state.kind === 'disabled') state = { ...state, kind: 'force-reserved' };
   const remainingCoolTimeSeconds =
     state.remainingCoolTimeSeconds > 0
       ? Math.fround(state.remainingCoolTimeSeconds - Math.fround(input.deltaTimeSeconds))
       : state.remainingCoolTimeSeconds;
+  if (!input.enabled) {
+    return { ...state, kind: 'disabled', remainingCoolTimeSeconds, previousAp: input.ap.currentAp };
+  }
+  if (state.kind === 'waiting') return state;
+  if (state.kind === 'disabled') state = { ...state, kind: 'force-reserved' };
   const next: LiveWaitModeState = {
     ...state,
     remainingCoolTimeSeconds,
