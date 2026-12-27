@@ -32,14 +32,14 @@ export function activateSkillScoreUp(
         Math.fround(addValue),
     ) * Math.fround(multiplier),
   );
-  const scaled = Math.fround(int32(base) * Math.fround(effectPower));
+  const scaled = Math.fround(Math.ceil(base) * Math.fround(effectPower));
   const loveUp = applyLoveUpAdditionalBuffs(state, card, scaled);
-  let value = int32(loveUp.value);
+  let value = Math.ceil(loveUp.value);
   let next = loveUp.state;
   if (value > 0) {
     const boosted = applyAction52SkillBoostForCard(next, card, value);
     next = boosted.state;
-    value = int32(boosted.value);
+    value = Math.ceil(boosted.value);
   }
   if (value >= 0) {
     const proxy = absorbSkillEffect(next, 2, BigInt.asIntN(64, BigInt(value)));
@@ -69,8 +69,4 @@ export function activateSkillScoreUp(
       },
     ],
   };
-}
-
-function int32(value: number): number {
-  return Number(BigInt.asIntN(32, BigInt(Math.trunc(value))));
 }

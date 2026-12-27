@@ -23,12 +23,12 @@ test('LOVE UPを公式順でProxy power、additional buff、SkillBoostへ適用�
     currentTimeSeconds: 1,
     currentMoodValue: 20,
     card,
-    power: { addValue: 3, multiplyFactor: 0.5, effectPower: 1 },
-    applySkillBoost: (value) => Math.fround(value * 1.5),
+    power: { addValue: 3, multiplyFactor: 0.5, effectPower: 0.5 },
+    applySkillBoost: (value) => Math.fround(value * 1.25),
   });
 
-  expect(result.effectAmount).toBe(28);
-  expect(liveLoveUpBonusScoreValue(result.state)).toBe(28);
+  expect(result.effectAmount).toBe(14);
+  expect(liveLoveUpBonusScoreValue(result.state)).toBe(14);
   expect(result.state.additionalBuffs).toEqual([]);
 });
 

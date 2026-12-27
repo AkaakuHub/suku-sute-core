@@ -144,7 +144,7 @@ export function activateLiveLoveUpBuff(
     input.currentMoodValue,
     bonusMood.effectValue / 10_000,
   );
-  const poweredValue = Math.trunc(
+  const poweredValue = Math.ceil(
     Math.fround(
       Math.fround(Math.fround(moodValue + baseValue) + input.power.addValue) *
         input.power.multiplyFactor,
@@ -155,9 +155,11 @@ export function activateLiveLoveUpBuff(
     input.card,
     Math.fround(poweredValue * input.power.effectPower),
   );
-  const effectAmount = Math.trunc(
-    additionalBuff.value > 0 ? input.applySkillBoost(additionalBuff.value) : additionalBuff.value,
-  );
+  const additionalBuffAmount = Math.ceil(additionalBuff.value);
+  const effectAmount =
+    additionalBuffAmount > 0
+      ? Math.ceil(input.applySkillBoost(additionalBuffAmount))
+      : additionalBuffAmount;
   if (effectAmount === 0) {
     return { state: additionalBuff.state, effectAmount };
   }
