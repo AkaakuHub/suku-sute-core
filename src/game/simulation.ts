@@ -16,7 +16,7 @@ import { addHearts, collectHearts, advanceHearts, heartCount } from './hearts.ts
 import { advanceAutomaticHeart } from './live/automaticHeart.ts';
 import { type Card, type GameState, type Track, rules } from './model.ts';
 import { durationSeconds, sectionAt, moodValue } from './projection.ts';
-import { finishGenesis } from './genesis.ts';
+import { advanceGenesis } from './genesis.ts';
 import { createLiveGenesisState } from '../runtime/skills/genesisSkill.ts';
 import { fillHand, flushHandCardCountActions } from './cards/drawing.ts';
 import { advanceHandCardCountEffects } from './effects/handCardCount.ts';
@@ -224,7 +224,11 @@ export function advanceTo(state: GameState, seconds: number): GameState {
   if (next.tick === endTick) {
     const collected = collectHearts(next);
     return {
-      ...finishGenesis(collected),
+      ...advanceGenesis(collected, {
+        deltaTimeSeconds: 0,
+        sectionChangeCount: 0,
+        musicEnded: true,
+      }),
       scoreHistory: recordScoreHistory(collected.scoreHistory, {
         timeMilliseconds: Math.trunc(durationSeconds(collected) * 1000),
         totalScore: collected.score,
@@ -286,6 +290,7 @@ function advanceTick(state: GameState): GameState {
       return remainingSeconds > 0 ? [{ ...boost, remainingSeconds }] : [];
     }),
   });
+  next = advanceGenesis(next, { deltaTimeSeconds: dt, sectionChangeCount: 0, musicEnded: false });
   next = advanceSkillCooldownEffects(next, dt);
   next = advanceInducedSkillEffects(next, dt);
   next = advanceHandCardCountEffects(next, dt);

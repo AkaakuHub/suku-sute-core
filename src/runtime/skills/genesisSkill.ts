@@ -46,7 +46,7 @@ export function activateLiveGenesisEffect(
 ): LiveGenesisState {
   validateGenesisState(state);
   validateRollback(rollback);
-  if (effect.duration.kind !== 'full-end') return state;
+  // APK5.1.0のSkillActivateは時間・セクションの終了通知を登録した後も共通の発動処理へ進む。
   const first = state.effects.length === 0;
   return {
     effects: [...state.effects, effect].sort((left, right) => right.effectValue - left.effectValue),
@@ -77,6 +77,7 @@ export function advanceLiveGenesisState(
     throw new Error('Live Genesis clock input is invalid');
   }
   const effects = state.effects.flatMap((effect) => {
+    if (input.musicEnded) return [];
     const duration = advanceLiveSkillEffectDuration(effect.duration, input);
     return duration === null ? [] : [{ ...effect, duration }];
   });

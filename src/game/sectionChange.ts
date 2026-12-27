@@ -1,3 +1,4 @@
+import { advanceGenesis } from './genesis.ts';
 import type { GameState } from './model.ts';
 import type { EffectApplier } from './effects/induceSkillEffect.ts';
 import { notifyHandSectionChange } from './cards/handInduce.ts';
@@ -23,6 +24,7 @@ import { expireBeatPointBuffSections } from './effects/beatPointBuff.ts';
 
 export function advanceSectionChange(state: GameState, applyEffect: EffectApplier): GameState {
   let next = expireTokenDeckSplitSections(state, applyEffect);
+  next = advanceGenesis(next, { deltaTimeSeconds: 0, sectionChangeCount: 1, musicEnded: false });
   next = expireSkillCooldownSections(next);
   next = expireInducedSkillEffectSections(next);
   next = expireApSpeedSections(next);

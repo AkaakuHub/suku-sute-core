@@ -235,18 +235,47 @@ function detail(id: string, detailType: string, effectValue: number) {
   };
 }
 
-test.each([
-  { kind: 'milliseconds', remainingSeconds: 1 },
-  { kind: 'sections', remainingChanges: 1n },
-] as const)('期限付きGenesis%sはAPKの開始条件に従って発動しない', (duration) => {
-  const state = createLiveGenesisState();
-  expect(
-    activateLiveGenesisEffect(
-      state,
-      { effectId: '1', effectValue: 2, duration },
-      { currentAp: 7, currentMental: 81, currentVoltage: 120n, currentVoltageLevel: 3 },
-    ),
-  ).toBe(state);
+test('指定時間・区間ごとにジェネシスを終了し、最後の効果が切れたら元の値を返す', () => {
+  const rollback = {
+    currentAp: 7,
+    currentMental: 81,
+    currentVoltage: 120n,
+    currentVoltageLevel: 3,
+  };
+  const first = activateLiveGenesisEffect(
+    createLiveGenesisState(),
+    {
+      ...genesisEffect('1', 2),
+      duration: { kind: 'sections', remainingChanges: 2n },
+    },
+    rollback,
+  );
+  const both = activateLiveGenesisEffect(
+    first,
+    {
+      ...genesisEffect('2', 3),
+      duration: { kind: 'milliseconds', remainingSeconds: 0.5 },
+    },
+    { ...rollback, currentAp: 0 },
+  );
+  const advance = (state: typeof first, deltaTimeSeconds: number, sectionChangeCount: number) =>
+    advanceLiveGenesisState(state, { deltaTimeSeconds, sectionChangeCount, musicEnded: false });
+  const atSongEnd = advanceLiveGenesisState(both, {
+    deltaTimeSeconds: 0,
+    sectionChangeCount: 0,
+    musicEnded: true,
+  });
+  expect(atSongEnd.finishedRollback).toEqual(rollback);
+  expect(atSongEnd.state).toEqual(createLiveGenesisState());
+  const before = advance(both, 0.25, 1);
+  expect(before.state.effects.map((effect) => effect.effectValue)).toEqual([3, 2]);
+  expect(before.state.currentGauge).toBe(71n);
+  const expired = advance(before.state, 0.25, 0);
+  expect(expired.state.effects.map((effect) => effect.effectValue)).toEqual([2]);
+  expect(expired.finishedRollback).toBeNull();
+  const end = advance(expired.state, 0, 1);
+  expect(end.state).toEqual(createLiveGenesisState());
+  expect(end.finishedRollback).toEqual(rollback);
 });
 
 function genesisEffect(effectId: string, effectValue: number) {

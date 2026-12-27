@@ -1,3 +1,4 @@
+import type { LiveSkillEffectClock } from '../runtime/skills/skillEffectDuration.ts';
 import type { GameState } from './model.ts';
 import { voltageLevel, voltageThreshold } from './live/voltageLevel.ts';
 import { induceMentalHearts } from './effects/mentalHeartInduce.ts';
@@ -39,14 +40,16 @@ export function changeGenesisMental(state: GameState, amount: bigint): GameState
   };
 }
 
-export function finishGenesis(state: GameState): GameState {
-  const frame = advanceLiveGenesisState(state.genesis, {
-    deltaTimeSeconds: 0,
-    sectionChangeCount: 0,
-    musicEnded: true,
-  });
+export function advanceGenesis(state: GameState, clock: LiveSkillEffectClock): GameState {
+  if (state.genesis.effects.length === 0) return state;
+  if (
+    !clock.musicEnded &&
+    state.genesis.effects.every((effect) => effect.duration.kind === 'full-end')
+  )
+    return state;
+  const frame = advanceLiveGenesisState(state.genesis, clock);
   const rollback = frame.finishedRollback;
-  if (!rollback) return state;
+  if (!rollback) return { ...state, genesis: frame.state };
   let next: GameState = {
     ...state,
     gaugeInfinities: state.gaugeInfinities.map((infinity) => ({ ...infinity, suspended: false })),
