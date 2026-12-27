@@ -39,11 +39,14 @@ export type LiveHeartCollectionResult =
       events: readonly LiveHeartCollectionEvent[];
     }>;
 
-const heartScoreDisplayDelaySeconds = 0.8;
+// QuestLiveHeartControllerのCollectHeart、AlterUpdate・OnChangeHeartLimitValue、CreateHeartInternalの順。
+const displayDelay = { normal: 0.8, lapse: 0.5, overflow: 0 } as const;
+export type LiveHeartScoreSource = keyof typeof displayDelay;
 
 export function collectLiveHearts(
   state: LiveScoreDisplayState,
   input: Readonly<{
+    source: LiveHeartScoreSource;
     currentTimeSeconds: number;
     collectCount: number;
     animationHeartCount: number;
@@ -59,7 +62,9 @@ export function collectLiveHearts(
 ): LiveHeartCollectionResult {
   validateState(state);
   validateCollectionInput(input);
-  const animationEvents = collectAnimationEvents(input.animationHeartCount);
+  const normal = input.source === 'normal';
+  const delay = displayDelay[input.source];
+  const animationEvents = normal ? collectAnimationEvents(input.animationHeartCount) : [];
   if (input.clientScore.kind === 'unresolved') {
     return {
       kind: 'unresolved',
@@ -81,37 +86,41 @@ export function collectLiveHearts(
     },
     { kind: 'play-report-recorded', addScore: input.clientScore.addScore },
   ];
-  if (input.clientScore.deltaScoreEffectStarted) {
+  if (normal && input.clientScore.deltaScoreEffectStarted) {
     events.push({
       kind: 'delta-score-effect-started',
       addScore: input.clientScore.addScore,
     });
   }
-  events.push({
-    kind: 'heart-collect-event',
-    collectCount: input.collectCount,
-    heartRank: input.heartRank,
-  });
+  if (normal)
+    events.push({
+      kind: 'heart-collect-event',
+      collectCount: input.collectCount,
+      heartRank: input.heartRank,
+    });
   return {
     kind: 'collected',
     events,
     state: {
       ...state,
       totalScore,
+      displayScore:
+        delay === 0 ? state.displayScore + input.clientScore.addScore : state.displayScore,
       reportScores: appendLivePlayReportScore(
         state.reportScores,
         input.currentTimeSeconds,
         totalScore,
       ),
-      pendingDisplayUpdates: [
-        ...state.pendingDisplayUpdates,
-        {
-          dueTimeSeconds: Math.fround(
-            Math.fround(input.currentTimeSeconds) + heartScoreDisplayDelaySeconds,
-          ),
-          addScore: input.clientScore.addScore,
-        },
-      ],
+      pendingDisplayUpdates:
+        delay === 0
+          ? state.pendingDisplayUpdates
+          : [
+              ...state.pendingDisplayUpdates,
+              {
+                dueTimeSeconds: Math.fround(Math.fround(input.currentTimeSeconds) + delay),
+                addScore: input.clientScore.addScore,
+              },
+            ],
     },
   };
 }

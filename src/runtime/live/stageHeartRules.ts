@@ -28,7 +28,11 @@ export function applyStageHeartEffects<
     heartLimit: LiveHeartLimitState;
     loveUpBuffs: LiveLoveUpBuffState;
   },
->(state: T, skillCount: number): T {
+>(
+  state: T,
+  skillCount: number,
+  applyLimit: (state: T, hearts: T['hearts'], lapsed: number, overflow: number) => T,
+): T {
   let next = state;
   for (const rule of stageHeartEffects) {
     if (!rule.stages.has(state.liveStagesId)) continue;
@@ -41,11 +45,8 @@ export function applyStageHeartEffects<
         ...next.heartLimit,
         effects: [...next.heartLimit.effects, { ...effect, calculation: 'add', value }],
       };
-      next = {
-        ...next,
-        heartLimit,
-        hearts: changeLiveHeartLimit(next.hearts, liveHeartLimitValue(heartLimit)).state,
-      };
+      const changed = changeLiveHeartLimit(next.hearts, liveHeartLimitValue(heartLimit));
+      next = applyLimit({ ...next, heartLimit }, changed.state, changed.lapsedCount, 0);
     } else {
       const loveUpBuffs: LiveLoveUpBuffState = {
         ...next.loveUpBuffs,

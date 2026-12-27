@@ -14,6 +14,7 @@ const initialState: LiveScoreDisplayState = {
 
 test('Live Heartは末尾からanimation後にtotal scoreとeventを同一frameで処理する', () => {
   const result = collectLiveHearts(initialState, {
+    source: 'normal',
     currentTimeSeconds: 1,
     collectCount: 3,
     animationHeartCount: 2,
@@ -48,6 +49,7 @@ test('Live Heartは末尾からanimation後にtotal scoreとeventを同一frame�
 
 test('Live display scoreは0.8秒後に更新しruntimeのLOVE形式を反映する', () => {
   const collected = collectLiveHearts(initialState, {
+    source: 'normal',
     currentTimeSeconds: 1,
     collectCount: 1,
     animationHeartCount: 1,
@@ -73,6 +75,7 @@ test('Live display scoreは0.8秒後に更新しruntimeのLOVE形式を反映す
 test('Live Heartはclient score入力不足時にanimation以降を推測しない', () => {
   expect(
     collectLiveHearts(initialState, {
+      source: 'normal',
       currentTimeSeconds: 1,
       collectCount: 2,
       animationHeartCount: 1,
@@ -84,4 +87,27 @@ test('Live Heartはclient score入力不足時にanimation以降を推測しな�
     reason: 'verified-client-score-input-missing',
     knownPrefixEvents: [{ kind: 'play-collect-animation', heartIndex: 0 }],
   });
+});
+
+test('消滅分を直ちに記録し、上限超過だけは表示も即時に更新する', () => {
+  const params = {
+    currentTimeSeconds: 2,
+    collectCount: 3,
+    animationHeartCount: 0,
+    heartRank: 2,
+    clientScore: { kind: 'verified', addScore: 40n, deltaScoreEffectStarted: true },
+  } as const;
+  const expired = collectLiveHearts(initialState, { ...params, source: 'lapse' });
+  if (expired.kind !== 'collected') throw new Error('Missing lapse');
+  expect(expired.events).toHaveLength(2);
+  expect(expired.state.reportScores.at(-1)?.totalScore).toBe(140n);
+  expect(expired.state.displayScore).toBe(100n);
+  const overflow = collectLiveHearts(expired.state, { ...params, source: 'overflow' });
+  if (overflow.kind !== 'collected') throw new Error('Missing overflow');
+  expect(overflow.events).toHaveLength(2);
+  expect(overflow.state.reportScores.at(-1)?.totalScore).toBe(180n);
+  expect(overflow.state.totalScore).toBe(180n);
+  expect(overflow.state.displayScore).toBe(140n);
+  expect(advanceLiveScoreDisplay(overflow.state, 2.49).state.displayScore).toBe(140n);
+  expect(advanceLiveScoreDisplay(overflow.state, 2.5).state.displayScore).toBe(180n);
 });
