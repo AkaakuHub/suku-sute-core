@@ -12,6 +12,7 @@ const parameterReferenceDetailTypes = new Map<number, ReadonlySet<string>>([
   [24, new Set(['COMBO_INDUCE_EFFECT_PARAMS'])],
   [41, new Set(['INDUCE_SKILL_EFFECT_PARAMS_ID'])],
   [45, new Set(['MODE_CHANGE_INDUCE_EFFECT_PARAMS_ID'])],
+  [46, new Set(['PROXY_SKILL_INDUCE_EFFECT_PARAMS_ID'])],
 ]);
 
 export function liveEmbeddedSkillEffectReferenceIds(effect: LiveSkillEffect): ReadonlySet<string> {

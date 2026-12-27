@@ -38,3 +38,11 @@ function detail(detailType: string, effectValue: number): LiveSkillEffect['detai
     params: [],
   };
 }
+
+test('代理スキルが発動する複数の効果を指定順に解決する', () => {
+  const paramType = 'PROXY_SKILL_INDUCE_EFFECT_PARAMS_ID';
+  const ids = liveEmbeddedSkillEffectReferenceIds(
+    effect(46, [{ ...detail(paramType, 1), params: [{ paramType, paramValue: '303,101,202' }] }]),
+  );
+  expect(Array.from(ids, Number)).toEqual([303, 101, 202]);
+});

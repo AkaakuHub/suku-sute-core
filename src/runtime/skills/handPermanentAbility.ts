@@ -1,3 +1,4 @@
+import { liveEmbeddedSkillEffectReferenceIds } from './embeddedSkillEffectReferences.ts';
 import { liveAdditionalHeartEmbeddedSkillEffectIds } from './additionalHeartInduce.ts';
 import { liveBranchEmbeddedSkillEffectIds } from './branchSkill.ts';
 import { liveComboInduceEmbeddedSkillEffectIds } from './comboInduceSkill.ts';
@@ -62,6 +63,10 @@ export function liveEmbeddedSkillEffectIds(
   effects: readonly LiveSkillEffect[],
 ): ReadonlySet<string> {
   const embedded = new Set(liveBranchEmbeddedSkillEffectIds(effects));
+  for (const effect of effects) {
+    if (effect.actionType !== 46) continue;
+    for (const id of liveEmbeddedSkillEffectReferenceIds(effect)) embedded.add(id);
+  }
   for (const effectId of liveAdditionalHeartEmbeddedSkillEffectIds(effects)) {
     embedded.add(effectId);
   }
