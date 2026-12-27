@@ -39,7 +39,7 @@ test('Voltage設定のGenesis変換はInfinityより先に行い、通常ポイ�
   const state = active();
   const next = setLiveVoltageGaugeValue(state, 11n, true);
   expect(next.voltage).toBe(state.voltage);
-  expect(next.genesis.currentGauge).toBe(state.genesis.currentGauge + 1);
+  expect(next.genesis.currentGauge).toBe(state.genesis.currentGauge + 1n);
   const ordinary = initial();
   expect(setLiveVoltageGaugeValue(ordinary, 11n, true)).toBe(ordinary);
 });
@@ -47,7 +47,7 @@ test('Voltage設定のGenesis変換はInfinityより先に行い、通常ポイ�
 test('Genesisへ渡すVoltage差分はint64で減算してからFloat32へ変換する', () => {
   const state = active((1n << 63n) - 1n);
   const next = setLiveVoltageGaugeValue(state, -(1n << 63n), false);
-  expect(next.genesis.currentGauge).toBe(state.genesis.currentGauge + 1);
+  expect(next.genesis.currentGauge).toBe(state.genesis.currentGauge + 1n);
 });
 
 test('間隔0では直接設定を変換し、加算用の処理を呼ばない', () => {
@@ -73,5 +73,5 @@ test('間隔0では直接設定を変換し、加算用の処理を呼ばない'
     },
   );
   expect(frame.state).toEqual({ currentVoltage: 10n, timerSeconds: 0.5 });
-  expect(state.genesis.currentGauge).toBe(active().genesis.currentGauge + 5);
+  expect(state.genesis.currentGauge).toBe(active().genesis.currentGauge + 5n);
 });

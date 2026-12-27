@@ -30,6 +30,9 @@ test('Master Voltage設定時はHeart rankを指定範囲へ制限する', () =>
   });
 });
 
-test.each([0, -1, -2_147_483_648])('Genesis gaugeが%sならAPKと同じく結晶ランク0を返す', (gauge) => {
-  expect(calculateLiveFlowerRank(1_000_000, gauge)).toEqual({ rank: 0, magnification: 1 });
-});
+test.each([0n, -1n, -2_147_483_648n])(
+  'Genesis gaugeが%sならAPKと同じく結晶ランク0を返す',
+  (gauge) => {
+    expect(calculateLiveFlowerRank(1_000_000, gauge)).toEqual({ rank: 0, magnification: 1 });
+  },
+);

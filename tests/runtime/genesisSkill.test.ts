@@ -149,7 +149,7 @@ test('最大効果を適用し曲末で開始前gaugeを返す', () => {
       gaugeType: 1,
       effectValue: 25,
     }).currentGauge,
-  ).toBe(86);
+  ).toBe(86n);
   const firstSection = advanceLiveGenesisState(active, {
     deltaTimeSeconds: 1,
     sectionChangeCount: 1,
@@ -193,41 +193,36 @@ test('同じGenesis effectの再発動を独立した効果として曲末まで
   expect(advanced.finishedRollback).toBeNull();
 });
 
-test('Genesis gaugeはAPKのint32加算と同じく上限超過で負数へ折り返す', () => {
+test('ジェネシスの加算は32ビットで折り返さず、次の増減を保存値から計算する', () => {
   const active = activateLiveGenesisEffect(createLiveGenesisState(), genesisEffect('1', 1), {
     currentAp: 0,
     currentMental: 100,
     currentVoltage: 0n,
     currentVoltageLevel: 0,
   });
-  const overflow = addLiveGenesisGauge(
-    { ...active, currentGauge: 2_147_483_647 },
-    { actionType: 10, gaugeType: 1, effectValue: 1 },
-  );
-  expect(overflow.currentGauge).toBe(-2_147_483_648);
-  expect(
-    addLiveGenesisGauge(overflow, { actionType: 10, gaugeType: 1, effectValue: 1 }).currentGauge,
-  ).toBe(-2_147_483_647);
-  expect(
-    addLiveGenesisGauge(
-      { ...active, currentGauge: 0 },
-      { actionType: 10, gaugeType: 1, effectValue: -1 },
-    ).currentGauge,
-  ).toBe(-1);
+  const change = (currentGauge: bigint, effectValue: number) =>
+    addLiveGenesisGauge({ ...active, currentGauge }, { actionType: 10, gaugeType: 1, effectValue })
+      .currentGauge;
+  const max = 2_147_483_647n;
+  expect(change(max - 1n, 1)).toBe(max);
+  expect(change(max - 1n, 4)).toBe(max + 1n);
+  expect(change(max, 1)).toBe(2_147_483_648n);
+  expect(change(change(max, 1), 1)).toBe(2_147_483_649n);
+  expect(change(max + 1n, -4)).toBe(max - 1n);
+  expect(change(1n, -4)).toBe(0n);
+  expect(change(change(0n, -1), 1)).toBe(1n);
+  expect(change(1n << 53n, 1)).toBe(9_007_199_254_740_993n);
 });
 
-test.each([
-  [3_000_000_000, 2_147_483_647],
-  [Number.MAX_VALUE, -2_147_483_648],
-])('Genesis効果値%sの切り上げと範囲外変換をAPKへ合わせる', (strength, expected) => {
+test('ジェネシスの増加量自体も32ビットを超えられる', () => {
   expect(
     calculateLiveGenesisGaugeDelta({
       actionType: 10,
       gaugeType: 1,
       effectValue: 1,
-      currentGenesisEffectValue: strength,
+      currentGenesisEffectValue: 3_000_000_000,
     }),
-  ).toBe(expected);
+  ).toBe(3_000_000_000);
 });
 
 function detail(id: string, detailType: string, effectValue: number) {
@@ -261,3 +256,14 @@ function genesisEffect(effectId: string, effectValue: number) {
     duration: { kind: 'full-end' as const },
   };
 }
+
+test('無限ゲージの負の最小整数を正の量に変換しても符号が反転しない', () => {
+  expect(
+    calculateLiveGenesisGaugeDelta({
+      actionType: 39,
+      gaugeType: 3,
+      effectValue: -2_147_483_648,
+      currentGenesisEffectValue: 1,
+    }),
+  ).toBe(2_147_483_648);
+});

@@ -1,5 +1,5 @@
 import type { LiveSkillEffect } from './skillTypes.ts';
-import { ceilToInt32, floatToInt32, isInt64 } from '../numeric.ts';
+import { isInt64 } from '../numeric.ts';
 import {
   type LiveSkillEffectClock,
   advanceLiveSkillEffectDuration,
@@ -26,7 +26,7 @@ export type LiveGenesisRollback = Readonly<{
 
 export type LiveGenesisState = Readonly<{
   effects: readonly LiveGenesisEffect[];
-  currentGauge: number;
+  currentGauge: bigint;
   rollback: LiveGenesisRollback | null;
 }>;
 
@@ -36,7 +36,7 @@ export type LiveGenesisAdvanceResult = Readonly<{
 }>;
 
 export function createLiveGenesisState(): LiveGenesisState {
-  return { effects: [], currentGauge: 0, rollback: null };
+  return { effects: [], currentGauge: 0n, rollback: null };
 }
 
 export function activateLiveGenesisEffect(
@@ -51,11 +51,13 @@ export function activateLiveGenesisEffect(
   return {
     effects: [...state.effects, effect].sort((left, right) => right.effectValue - left.effectValue),
     currentGauge: first
-      ? calculateLiveInitialGenesisGauge({
-          currentAp: rollback.currentAp,
-          currentMental: rollback.currentMental,
-          currentVoltageLevel: rollback.currentVoltageLevel,
-        })
+      ? BigInt(
+          calculateLiveInitialGenesisGauge({
+            currentAp: rollback.currentAp,
+            currentMental: rollback.currentMental,
+            currentVoltageLevel: rollback.currentVoltageLevel,
+          }),
+        )
       : state.currentGauge,
     rollback: first ? rollback : state.rollback,
   };
@@ -106,10 +108,11 @@ export function addLiveGenesisGauge(
     currentGenesisEffectValue: current.effectValue,
   });
   if (delta === null) return state;
-  return {
-    ...state,
-    currentGauge: Number(BigInt.asIntN(32, BigInt(state.currentGauge) + BigInt(delta))),
-  };
+  // APK5.1.0はmax(0, int32(現在値 + 増減量))。0x4325820のADD Wは
+  // 0x7FFF_FFFF(2,147,483,647) + 1で負に折り返し、0x43250D4で0になる。
+  // Webはmax(0, 現在値 + 増減量)を整数のまま保存し、上限を設けない。
+  const next = state.currentGauge + BigInt(delta);
+  return { ...state, currentGauge: next < 0n ? 0n : next };
 }
 
 export function createLiveGenesisEffect(
@@ -195,7 +198,8 @@ export function calculateLiveInitialGenesisGauge(input: {
   ) {
     throw new Error('Live initial Genesis gauge input is invalid');
   }
-  return ceilToInt32(
+  // APK5.1.0の初期値はceil(メンタル × 0.25 + (ボルテージLv. + AP) × 5)。
+  return Math.ceil(
     Math.fround(
       Math.fround(input.currentMental * 0.25) +
         Math.fround((input.currentVoltageLevel + input.currentAp) * 5),
@@ -216,12 +220,15 @@ export function calculateLiveGenesisGaugeDelta(input: {
   ) {
     throw new Error('Live Genesis gauge input is invalid');
   }
+  // APK5.1.0の増減量はsign(v) × ceil(|v| / √(|v| × 係数) × ジェネシス効果倍率)。
+  // 係数はボルテージ1、メンタル0.25、AP 0.02。無限ゲージ(39)だけはtrunc(|v|)。
   const effectValue = Math.fround(input.effectValue);
+  if (!Number.isFinite(effectValue)) throw new Error('Live Genesis effect exceeds float range');
   if (effectValue === 0) return null;
   const sign = effectValue < 0 ? -1 : 1;
   const magnitude = Math.abs(effectValue);
   if (input.actionType === 39) {
-    return Math.imul(floatToInt32(effectValue), sign);
+    return Math.trunc(magnitude);
   }
   const scale = genesisGaugeScale(input.gaugeType);
   if (scale === null) return 0;
@@ -229,7 +236,8 @@ export function calculateLiveGenesisGaugeDelta(input: {
   const delta = Math.fround(
     Math.fround(magnitude / denominator) * Math.fround(input.currentGenesisEffectValue),
   );
-  return Math.imul(ceilToInt32(delta), sign);
+  if (!Number.isFinite(delta)) throw new Error('Live Genesis gauge delta is invalid');
+  return Math.ceil(delta) * sign;
 }
 
 function genesisGaugeScale(gaugeType: 0 | 1 | 2 | 3): number | null {
@@ -247,9 +255,7 @@ function genesisGaugeScale(gaugeType: 0 | 1 | 2 | 3): number | null {
 
 function validateGenesisState(state: LiveGenesisState): void {
   if (
-    !Number.isSafeInteger(state.currentGauge) ||
-    state.currentGauge < -2_147_483_648 ||
-    state.currentGauge > 2_147_483_647 ||
+    state.currentGauge < 0n ||
     (state.effects.length === 0) !== (state.rollback === null) ||
     state.effects.some(
       (effect, index) =>

@@ -11,7 +11,7 @@ const ordinaryLimit = {
   bonusScoreValue: 0,
   voltageMultiplier: 0n,
   genesisActive: false,
-  currentGenesisGauge: 0,
+  currentGenesisGauge: 0n,
 };
 
 test('Card appealはmusic type一致attributeだけ1.5倍にしtimeline秒数で正規化する', () => {

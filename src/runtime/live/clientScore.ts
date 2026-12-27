@@ -1,3 +1,4 @@
+import { int64ToFloat32 } from '../numeric.ts';
 export type LiveClientScoreCard = Readonly<{
   appealValue: number;
 }>;
@@ -19,7 +20,7 @@ export function calculateLiveClientScore(
     isDisappearCollect: boolean;
     masteryLoveBonusEffect: number;
     skillLoveBonusEffect: number;
-    currentGenesisGauge: number;
+    currentGenesisGauge: bigint;
     bonusScoreValue: number;
     challengeBonusFactor: number;
   }>,
@@ -29,13 +30,14 @@ export function calculateLiveClientScore(
   const appealAverage =
     input.cards.reduce((sum, card) => sum + card.appealValue, 0) / input.cards.length;
   const appealBase = Math.ceil(appealAverage * 120_000);
+  // CalculateScoreの補正はfloat32(min(INT_MAX, ceil(ゲージ^1.5)))。ゲージの保存値とは別。
   const genesisBonus =
     input.currentGenesisGauge < 1
       ? 0
       : Math.fround(
           Math.min(
             2_147_483_647,
-            Math.ceil(Math.fround(Math.pow(Math.fround(input.currentGenesisGauge), 1.5))),
+            Math.ceil(Math.fround(Math.pow(int64ToFloat32(input.currentGenesisGauge), 1.5))),
           ),
         );
   const bonusScoreFactor = checkedFactor(
@@ -78,7 +80,7 @@ function validateInput(
     heartRankMagnification: number;
     masteryLoveBonusEffect: number;
     skillLoveBonusEffect: number;
-    currentGenesisGauge: number;
+    currentGenesisGauge: bigint;
     bonusScoreValue: number;
     challengeBonusFactor: number;
   }>,
@@ -93,7 +95,6 @@ function validateInput(
     input.heartRankMagnification,
     input.masteryLoveBonusEffect,
     input.skillLoveBonusEffect,
-    input.currentGenesisGauge,
     input.bonusScoreValue,
     input.challengeBonusFactor,
   ];

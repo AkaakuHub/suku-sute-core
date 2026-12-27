@@ -1,3 +1,4 @@
+import { int64ToFloat32 } from '../numeric.ts';
 const heartRankThresholds = [100, 200, 360, 720] as const;
 const flowerRankThresholds = [100, 200, 400, 700] as const;
 const heartRankMagnifications = [1, 2, 2.5, 3, 3.5] as const;
@@ -25,16 +26,14 @@ export function calculateLiveHeartRank(
 
 export function calculateLiveFlowerRank(
   collectableHeartCount: number,
-  genesisGauge: number,
+  genesisGauge: bigint,
 ): LiveHeartRank {
-  if (
-    !Number.isSafeInteger(collectableHeartCount) ||
-    collectableHeartCount < 0 ||
-    !Number.isSafeInteger(genesisGauge)
-  )
+  if (!Number.isSafeInteger(collectableHeartCount) || collectableHeartCount < 0)
     throw new Error('結晶の判定値が正しくありません。');
   if (genesisGauge < 1) return { rank: 0, magnification: 1 };
-  return rankFromValue(Math.sqrt(genesisGauge) * collectableHeartCount, flowerRankThresholds, null);
+  const root = Math.fround(Math.sqrt(int64ToFloat32(genesisGauge)));
+  const value = Math.fround(root * Math.fround(collectableHeartCount));
+  return rankFromValue(value, flowerRankThresholds, null);
 }
 
 function rankFromValue(

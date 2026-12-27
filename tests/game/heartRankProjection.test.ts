@@ -25,7 +25,7 @@ test('Genesis中のハートは通常Voltageではなく専用ゲージでラン
     { effectId: 'genesis', effectValue: 1, duration: { kind: 'full-end' } },
     { currentAp: 0, currentMental: 100, currentVoltage: 5001n, currentVoltageLevel: 11 },
   );
-  expect(projectHeartRank({ ...state, genesis: { ...genesis, currentGauge: 0 } }, 100)).toEqual({
+  expect(projectHeartRank({ ...state, genesis: { ...genesis, currentGauge: 0n } }, 100)).toEqual({
     rank: 0,
     magnification: 1,
   });

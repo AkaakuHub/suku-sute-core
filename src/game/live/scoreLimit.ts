@@ -1,3 +1,4 @@
+import { int64ToFloat32 } from '../../runtime/numeric.ts';
 export type ScoreLimitSettings = Readonly<{
   additionalEnabled: boolean;
   voltageMultipliers: readonly Readonly<{
@@ -11,17 +12,18 @@ export type ScoreLimitParameters = Readonly<{
   bonusScoreValue: number;
   voltageMultiplier: bigint;
   genesisActive: boolean;
-  currentGenesisGauge: number;
+  currentGenesisGauge: bigint;
 }>;
 
 export function additionalScoreLimit(parameters: ScoreLimitParameters): number {
   const bonus = parameters.additionalEnabled ? scoreBuffLimit(parameters.bonusScoreValue) : 0;
   const ordinary = parameters.additionalEnabled ? Number(parameters.voltageMultiplier) / 10000 : 0;
+  // GetAddScoreMaxではジェネシス中、通常のボルテージ補正をceil(√(ゲージ × 2))に置き換える。
   const genesis =
     parameters.currentGenesisGauge < 1
       ? 0
       : Math.ceil(
-          Math.fround(Math.sqrt(Math.fround(Math.fround(parameters.currentGenesisGauge) * 2))),
+          Math.fround(Math.sqrt(Math.fround(int64ToFloat32(parameters.currentGenesisGauge) * 2))),
         );
   return bonus + (parameters.genesisActive ? genesis : ordinary);
 }
