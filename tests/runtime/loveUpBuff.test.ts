@@ -110,6 +110,19 @@ test('通常回収の加点後に解除種別1と2のLOVE UPを終了する', ()
   expect(liveLoveUpBonusScoreValue(consumeLiveLoveUpBuffsAfterCollection(state))).toBe(10);
 });
 
+test('LOVE UPは効果ごとの単精度値を倍精度で累計する', () => {
+  let state = createLiveLoveUpBuffState();
+  for (const value of [16_777_216, 3]) {
+    state = activateLiveConvertedLoveUpBuff(
+      state,
+      { effectId: String(value), value, disabledType: 0, duration: { kind: 'full-end' } },
+      { card },
+    ).state;
+  }
+
+  expect(liveLoveUpBonusScoreValue(state)).toBe(16_777_219);
+});
+
 const card = {
   charactersId: 1031,
   unitIds: [101],

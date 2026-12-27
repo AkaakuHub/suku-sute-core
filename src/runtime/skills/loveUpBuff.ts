@@ -205,7 +205,7 @@ export function consumeLiveLoveUpBuffsAfterCollection(
 }
 
 export function liveLoveUpBonusScoreValue(state: LiveLoveUpBuffState): number {
-  return state.effects.reduce((sum, effect) => Math.fround(sum + effect.bonusScoreValue), 0);
+  return state.effects.reduce((sum, effect) => sum + Math.fround(effect.bonusScoreValue), 0);
 }
 
 function applyLoveAdditionalBuffs(
