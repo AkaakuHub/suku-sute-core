@@ -31,9 +31,9 @@ test('Live MentalとVoltageの基準intervalはLiveStages値とSongTimeから算
   expect(calculateLiveBaseGaugeIntervalSeconds(6, 9_136)).toBeCloseTo(0.006);
 });
 
-test('Live Mental Down回復値と回復時間をMusicEndTimeから算出する', () => {
+test('Live Mental Downは回復閾値を切り上げ、回復時間はミリ秒未満を切り捨てる', () => {
   expect(calculateLiveMentalDownRecovery(503, 109.63)).toEqual({
     recoveryTimeSeconds: expect.closeTo(5.481),
-    recoveryMental: 301,
+    recoveryMental: 302,
   });
 });

@@ -72,7 +72,7 @@ export function calculateLiveMentalDownRecovery(
   );
   return {
     recoveryTimeSeconds: liveMillisecondsToSeconds(Math.fround(recoveryMilliseconds)),
-    recoveryMental: Math.trunc(Math.fround(Math.fround(maximumMental) * Math.fround(0.6))),
+    recoveryMental: Math.ceil(Math.fround(Math.fround(maximumMental) * Math.fround(0.6))),
   };
 }
 

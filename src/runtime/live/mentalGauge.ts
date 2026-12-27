@@ -28,15 +28,16 @@ export function calculateLiveInitialMental(cards: readonly Readonly<{ mental: nu
   }
   let totalMental = 0;
   for (const card of cards) {
-    if (!Number.isSafeInteger(card.mental) || card.mental < 0) {
+    if (!Number.isFinite(card.mental) || card.mental < 0) {
       throw new Error('Live card Mental is invalid');
     }
-    totalMental += card.mental;
+    totalMental += Math.fround(card.mental);
   }
-  if (!Number.isSafeInteger(totalMental)) {
-    throw new Error('Live total Mental is invalid');
+  const initialMental = Math.ceil(Math.fround(totalMental / cards.length));
+  if (!Number.isSafeInteger(initialMental)) {
+    throw new Error('Live initial Mental is invalid');
   }
-  return Math.trunc(totalMental / cards.length);
+  return initialMental;
 }
 
 export function advanceLiveMentalGauge(

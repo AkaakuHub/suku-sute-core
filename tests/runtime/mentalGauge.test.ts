@@ -98,9 +98,11 @@ test('Down回復量の乗算・除算をそれぞれFloat32で丸める', () => 
   ).toBe(0.071428582072258);
 });
 
-test('Live初期Mentalは育成済みcard Mental平均を0方向へ切り捨てる', () => {
-  expect(calculateLiveInitialMental([{ mental: 100 }, { mental: 101 }, { mental: 103 }])).toBe(101);
-  expect(() => calculateLiveInitialMental([])).toThrow('Mental cards are absent');
+test('Live初期Mentalは育成済みカードのMental平均を単精度に丸めてから切り上げる', () => {
+  expect(calculateLiveInitialMental([{ mental: 100 }, { mental: 101 }, { mental: 103 }])).toBe(102);
+  expect(calculateLiveInitialMental([{ mental: 100.25 }])).toBe(101);
+  expect(calculateLiveInitialMental([{ mental: 200 }, { mental: 200.00001525878906 }])).toBe(200);
+  expect(() => calculateLiveInitialMental([])).toThrow();
 });
 
 test('Live Mentalは通常時に厳密なdecrease interval超過ごとに1減少する', () => {
