@@ -25,10 +25,36 @@ test('LOVE UPを公式順でProxy power、additional buff、SkillBoostへ適用�
     card,
     power: { addValue: 3, multiplyFactor: 0.5, effectPower: 0.5 },
     applySkillBoost: (value) => Math.fround(value * 1.25),
+    absorbSkillEffect: () => false,
   });
 
   expect(result.effectAmount).toBe(14);
   expect(liveLoveUpBonusScoreValue(result.state)).toBe(14);
+  expect(result.state.additionalBuffs).toEqual([]);
+});
+
+test('Proxyに吸収されたLOVE UPは追加バフを消費し通常のLOVE補正へ加えない', () => {
+  const state = activateLiveLoveUpAdditionalBuff(
+    createLiveLoveUpBuffState(),
+    loveAdditionalBuffEffect,
+    {
+      currentTimeSeconds: 1,
+      currentMoodValue: 20,
+      power: { addValue: 0, multiplyFactor: 1, effectPower: 1 },
+      applySkillBoost: (value) => value,
+    },
+  );
+  const result = activateLiveLoveUpBuff(state, loveUpEffect, {
+    currentTimeSeconds: 1,
+    currentMoodValue: 20,
+    card,
+    power: { addValue: 0, multiplyFactor: 1, effectPower: 1 },
+    applySkillBoost: (value) => value,
+    absorbSkillEffect: (value) => value === 36,
+  });
+
+  expect(result.effectAmount).toBe(0);
+  expect(liveLoveUpBonusScoreValue(result.state)).toBe(0);
   expect(result.state.additionalBuffs).toEqual([]);
 });
 
@@ -39,6 +65,7 @@ test('同じLOVE UP skillを再発動して発動ごとの効果時間を保持�
     card,
     power: { addValue: 0, multiplyFactor: 1, effectPower: 1 },
     applySkillBoost: (value) => value,
+    absorbSkillEffect: () => false,
   });
   const second = activateLiveLoveUpBuff(first.state, loveUpEffect, {
     currentTimeSeconds: 2,
@@ -46,6 +73,7 @@ test('同じLOVE UP skillを再発動して発動ごとの効果時間を保持�
     card,
     power: { addValue: 0, multiplyFactor: 1, effectPower: 1 },
     applySkillBoost: (value) => value,
+    absorbSkillEffect: () => false,
   });
 
   expect(second.state.effects).toHaveLength(2);
@@ -79,6 +107,7 @@ test('同じLOVE additional buffの再発動を重ねて使用回数を個別に
     card,
     power: { addValue: 0, multiplyFactor: 1, effectPower: 1 },
     applySkillBoost: (value) => value,
+    absorbSkillEffect: () => false,
   });
   const result = activateLiveLoveUpBuff(repeated, loveUpEffect, {
     currentTimeSeconds: 2,
@@ -86,6 +115,7 @@ test('同じLOVE additional buffの再発動を重ねて使用回数を個別に
     card,
     power: { addValue: 0, multiplyFactor: 1, effectPower: 1 },
     applySkillBoost: (value) => value,
+    absorbSkillEffect: () => false,
   });
 
   expect(result.effectAmount).toBeGreaterThan(singleResult.effectAmount);

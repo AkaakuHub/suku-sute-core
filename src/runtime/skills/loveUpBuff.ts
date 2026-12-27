@@ -113,6 +113,7 @@ export function activateLiveLoveUpBuff(
     card: LiveAdditionalBuffCard;
     power: LiveSkillEffectPower;
     applySkillBoost: (value: number) => number;
+    absorbSkillEffect: (amount: number) => boolean;
   }>,
 ): Readonly<{
   state: LiveLoveUpBuffState;
@@ -160,6 +161,9 @@ export function activateLiveLoveUpBuff(
     additionalBuffAmount > 0
       ? Math.ceil(input.applySkillBoost(additionalBuffAmount))
       : additionalBuffAmount;
+  if (effectAmount >= 0 && input.absorbSkillEffect(effectAmount)) {
+    return { state: additionalBuff.state, effectAmount: 0 };
+  }
   if (effectAmount === 0) {
     return { state: additionalBuff.state, effectAmount };
   }
