@@ -6,6 +6,18 @@ import {
 import type { LiveSkillEffect } from '../../src/runtime/skills/skillTypes.ts';
 
 describe('HandPermanentAbility', () => {
+  test('補充した順にカードごとのドロー成功効果、手札常時効果を順に発動する', () => {
+    const effects = [permanentEffect(), embeddedEffect(), drawSuccessInduceEffect(), falseEffect()];
+    const cards = [10, 20].map((cardInstanceId) => ({ cardInstanceId, effects }));
+    const { activated, state } = advanceLiveHandPermanentState([], cards, [20, 10]);
+    expect(activated.map((e) => [e.cardInstanceId, e.effect.actionType])).toEqual([
+      [20, 901],
+      [20, 18],
+      [10, 901],
+      [10, 18],
+    ]);
+    expect(advanceLiveHandPermanentState(state, cards, [10, 20]).activated).toHaveLength(0);
+  });
   test('手札進入で内包effectをactivateし、離脱でdeactivateする', () => {
     const effects = [permanentEffect(), embeddedEffect()];
     const entered = advanceLiveHandPermanentState([], [{ cardInstanceId: 10, effects }], [10]);

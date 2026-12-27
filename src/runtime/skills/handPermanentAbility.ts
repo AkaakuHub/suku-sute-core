@@ -34,12 +34,12 @@ export function advanceLiveHandPermanentState(
   if (new Set(handCardInstanceIds).size !== handCardInstanceIds.length) {
     throw new Error('Live HandPermanent hand cards are duplicated');
   }
-  const hand = new Set(handCardInstanceIds);
-  const expected = abilities.flatMap((ability) =>
-    hand.has(ability.cardInstanceId)
-      ? resolveLiveHandPermanentEntries(ability.cardInstanceId, ability.effects)
-      : [],
-  );
+  const byInstance = new Map(abilities.map((ability) => [ability.cardInstanceId, ability]));
+  const expected = handCardInstanceIds.flatMap((id) => {
+    const ability = byInstance.get(id);
+    if (!ability) throw Error('Missing hand ability: ' + id);
+    return resolveLiveHandPermanentEntries(id, ability.effects);
+  });
   const expectedKeys = new Set(expected.map(entryKey));
   if (expectedKeys.size !== expected.length) {
     throw new Error('Live HandPermanent effects are duplicated');
@@ -99,19 +99,19 @@ function resolveLiveHandPermanentEntries(
 ): readonly LiveHandPermanentEntry[] {
   return [
     ...effects
-      .filter((effect) => effect.actionType === 904)
-      .map((permanent) => ({
-        cardInstanceId,
-        parentEffectId: permanent.id,
-        effect: requireHandPermanentEffect(permanent, effects),
-        activeEffectId: null,
-      })),
-    ...effects
       .filter((effect) => effect.actionType === 901)
       .map((effect) => ({
         cardInstanceId,
         parentEffectId: effect.id,
         effect,
+        activeEffectId: null,
+      })),
+    ...effects
+      .filter((effect) => effect.actionType === 904)
+      .map((permanent) => ({
+        cardInstanceId,
+        parentEffectId: permanent.id,
+        effect: requireHandPermanentEffect(permanent, effects),
         activeEffectId: null,
       })),
   ];
