@@ -31,7 +31,7 @@ export function advanceLiveGenesisRuntime(
     gauges: {
       ap: {
         ...gauges.ap,
-        currentAp: frame.finishedRollback.currentAp,
+        currentAp: gauges.apInfinity ? gauges.ap.maxAp : frame.finishedRollback.currentAp,
       },
       apInfinity: gauges.apInfinity,
       mental: {

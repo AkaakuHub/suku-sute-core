@@ -6,6 +6,8 @@ import {
   type LiveAutomaticGaugeRuntimeInput,
 } from '../../src/runtime/live/automaticGaugeRuntime.ts';
 import type { LiveSkillEffect } from '../../src/runtime/skills/skillTypes.ts';
+import { advanceLiveGenesisRuntime } from '../../src/runtime/live/gaugeEffect.ts';
+import { createLiveGenesisState } from '../../src/runtime/skills/genesisSkill.ts';
 
 const input: LiveAutomaticGaugeRuntimeInput = {
   maximumAp: 20,
@@ -51,33 +53,58 @@ const apInfinityEffect: LiveSkillEffect = {
   ],
 };
 
-test('保存ActionType39のAP Infinityは無期限状態をruntimeへ適用しAP frameを非表示にする', () => {
-  const state = createLiveAutomaticGaugeRuntimeState(input);
+test('通常時のAP無限化はAPを最大まで満たし、表示値を隠す', () => {
+  const initial = createLiveAutomaticGaugeRuntimeState(input);
+  const state = {
+    gauges: { ...initial, ap: { ...initial.ap, currentAp: 4, timerSeconds: 0.5 } },
+    genesis: createLiveGenesisState(),
+  };
   const infinityState = activateLiveApInfinitySkillEffect(state, apInfinityEffect);
-  const frame = advanceLiveAutomaticGaugeRuntime(
-    { ...infinityState, ap: { currentAp: 4, maxAp: 20, timerSeconds: 0.5 } },
-    2,
-    input,
-    {
-      setVoltage: (value: bigint) => value,
-      setAp: (value) => value,
-      addAp: (value, amount) => value + amount,
-      genesisSkillActive: false,
-      stopVoltageIncreaseRequestCount: 0,
-      disableMentalDown: false,
-      mentalDecreaseIntervalFactor: 1,
-      subMentalOne: (currentMental) => Math.max(currentMental - 1, 0),
-      addVoltage: (currentVoltage) => currentVoltage + 1n,
-    },
-  );
+  const frame = advanceLiveAutomaticGaugeRuntime(infinityState.gauges, 2, input, {
+    setVoltage: (value: bigint) => value,
+    setAp: (value) => value,
+    addAp: (value, amount) => value + amount,
+    genesisSkillActive: false,
+    stopVoltageIncreaseRequestCount: 0,
+    disableMentalDown: false,
+    mentalDecreaseIntervalFactor: 1,
+    subMentalOne: (currentMental) => Math.max(currentMental - 1, 0),
+    addVoltage: (currentVoltage) => currentVoltage + 1n,
+  });
 
   expect(frame.state.apInfinity).toBe(true);
   expect(frame.state.ap).toEqual({
-    currentAp: 4,
+    currentAp: 20,
     maxAp: 20,
     timerSeconds: 0.5,
   });
   expect(frame.ap.gaugeDisplayValue).toBeNull();
+});
+
+test('ジェネシス中のAP無限化は毎回500加算し、ジェネシス終了時にAPを満たす', () => {
+  const initial = createLiveAutomaticGaugeRuntimeState(input);
+  const state = {
+    gauges: { ...initial, ap: { ...initial.ap, currentAp: 4 } },
+    genesis: {
+      effects: [{ effectId: '1', effectValue: 2, duration: { kind: 'full-end' } }] as const,
+      currentGauge: 10n,
+      rollback: { currentAp: 4, currentMental: 2, currentVoltage: 0n, currentVoltageLevel: 1 },
+    },
+  };
+
+  const first = activateLiveApInfinitySkillEffect(state, apInfinityEffect);
+  const second = activateLiveApInfinitySkillEffect(first, apInfinityEffect);
+  const finished = advanceLiveGenesisRuntime(second.genesis, second.gauges, {
+    deltaTimeSeconds: 0,
+    sectionChangeCount: 0,
+    musicEnded: true,
+  });
+
+  expect(first.genesis.currentGauge).toBe(510n);
+  expect(second.genesis.currentGauge).toBe(1010n);
+  expect(second.gauges.ap.currentAp).toBe(4);
+  expect(finished.gauges.apInfinity).toBe(true);
+  expect(finished.gauges.ap.currentAp).toBe(20);
 });
 
 test('AP以外のInfinity GaugeはAP runtimeへ適用しない', () => {
@@ -89,6 +116,9 @@ test('AP以外のInfinity GaugeはAP runtimeへ適用しない', () => {
   };
 
   expect(() =>
-    activateLiveApInfinitySkillEffect(createLiveAutomaticGaugeRuntimeState(input), voltageEffect),
+    activateLiveApInfinitySkillEffect(
+      { gauges: createLiveAutomaticGaugeRuntimeState(input), genesis: createLiveGenesisState() },
+      voltageEffect,
+    ),
   ).toThrow('Live AP Infinity effect values differ');
 });

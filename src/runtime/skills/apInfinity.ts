@@ -1,4 +1,5 @@
 import type { LiveAutomaticGaugeRuntimeState } from '../live/automaticGaugeRuntime.ts';
+import { addLiveGenesisGauge, type LiveGenesisState } from './genesisSkill.ts';
 import type { LiveSkillEffect } from './skillTypes.ts';
 import {
   requireLiveSkillEffectDetails,
@@ -12,9 +13,9 @@ const apInfinityEffectDetails = [
 ] as const;
 
 export function activateLiveApInfinitySkillEffect(
-  state: LiveAutomaticGaugeRuntimeState,
+  state: Readonly<{ gauges: LiveAutomaticGaugeRuntimeState; genesis: LiveGenesisState }>,
   effect: LiveSkillEffect,
-): LiveAutomaticGaugeRuntimeState {
+): Readonly<{ gauges: LiveAutomaticGaugeRuntimeState; genesis: LiveGenesisState }> {
   if (effect.actionType !== 39) {
     throw new Error('Live AP Infinity effect action type differs');
   }
@@ -41,5 +42,23 @@ export function activateLiveApInfinitySkillEffect(
   if (gaugeType !== 1 || displayTimeType !== 3 || displayTime !== 0) {
     throw new Error('Live AP Infinity effect values differ');
   }
-  return { ...state, apInfinity: true };
+  if (state.genesis.effects.length > 0) {
+    return {
+      gauges: { ...state.gauges, apInfinity: true },
+      genesis: addLiveGenesisGauge(state.genesis, {
+        actionType: effect.actionType,
+        gaugeType: 3,
+        effectValue: 500,
+      }),
+    };
+  }
+  if (state.gauges.apInfinity) return state;
+  return {
+    ...state,
+    gauges: {
+      ...state.gauges,
+      ap: { ...state.gauges.ap, currentAp: state.gauges.ap.maxAp },
+      apInfinity: true,
+    },
+  };
 }
