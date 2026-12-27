@@ -24,6 +24,7 @@ export type LiveHeartRuntimeState = Readonly<{
   throwLimit: number;
   showPercentage: number;
   baseLifeTimeSeconds: number;
+  skillLifeTimeSeconds: number;
   stageHearts: readonly LiveStageHeart[];
   hiddenHeartBatches: readonly Readonly<{
     count: number;

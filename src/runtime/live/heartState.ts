@@ -16,6 +16,8 @@ export function validateState(state: LiveHeartRuntimeState): void {
     state.showPercentage > 100 ||
     !Number.isFinite(state.baseLifeTimeSeconds) ||
     state.baseLifeTimeSeconds < 0 ||
+    !Number.isFinite(state.skillLifeTimeSeconds) ||
+    state.skillLifeTimeSeconds < 0 ||
     state.stageHearts.some(
       (heart) =>
         !Number.isFinite(heart.lifeTimeSeconds) ||

@@ -5,6 +5,7 @@ import {
   changeLiveHeartLimit,
   collectLiveHeartRuntime,
   createLiveHeartRuntimeState,
+  extendLiveHeartLifeForSkill,
   liveHeartCount,
   spawnLiveBeatHearts,
   spawnLiveHearts,
@@ -13,14 +14,26 @@ import {
 const midpointRandom = (minimum: number, maximum: number) => (minimum + maximum) / 2;
 
 test('Music finish timeからbinary32演算順でHeart寿命を算出する', () => {
-  expect(calculateLiveHeartBaseLifeTimeSeconds(139.259)).toBe(11.604);
+  expect(calculateLiveHeartBaseLifeTimeSeconds(139.259)).toBe(11.605);
   expect(createLiveHeartRuntimeState(139.259)).toMatchObject({
     heartLimit: 100,
     showLimit: 50,
     throwLimit: 100,
     showPercentage: 50,
-    baseLifeTimeSeconds: 11.604,
+    baseLifeTimeSeconds: 11.605,
   });
+});
+
+test('スキル発動前からある表示・非表示ハートの残り時間だけを毎回延長する', () => {
+  const initial = createLiveHeartRuntimeState(139.259);
+  expect(initial.skillLifeTimeSeconds).toBe(1.161);
+  const first = spawnLiveBeatHearts(initial, 2, midpointRandom).state;
+  const elapsed = advanceLiveHeartRuntime(first, 1, false).state;
+  const extended = extendLiveHeartLifeForSkill(extendLiveHeartLifeForSkill(elapsed));
+  const next = spawnLiveBeatHearts(extended, 2, midpointRandom).state;
+  const life = [expect.closeTo(12.927, 5), 11.605];
+  expect(next.stageHearts.map((h) => h.lifeTimeSeconds)).toEqual(life);
+  expect(next.hiddenHeartBatches.map((h) => h.lifeTimeSeconds)).toEqual(life);
 });
 
 test('Beat Heartを表示率50%でstageとhidden batchへ分けて上限超過数を返す', () => {
@@ -35,8 +48,8 @@ test('Beat Heartを表示率50%でstageとhidden batchへ分けて上限超過�
     ),
   ).toBe(true);
   expect(second.state.hiddenHeartBatches).toEqual([
-    { count: 49, lifeTimeSeconds: 11.604 },
-    { count: 1, lifeTimeSeconds: 11.604 },
+    { count: 49, lifeTimeSeconds: 11.605 },
+    { count: 1, lifeTimeSeconds: 11.605 },
   ]);
   expect(second.overflowCount).toBe(3);
 });

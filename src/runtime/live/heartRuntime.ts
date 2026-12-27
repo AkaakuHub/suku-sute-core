@@ -16,14 +16,16 @@ const flashThresholdSeconds = 3;
 export const spawnDurationSeconds = 0.5;
 
 export function calculateLiveHeartBaseLifeTimeSeconds(musicFinishTimeSeconds: number): number {
+  return liveHeartLifeSeconds(musicFinishTimeSeconds, 10_000);
+}
+
+function liveHeartLifeSeconds(musicFinishTimeSeconds: number, factor: 10_000 | 1_000): number {
   if (!Number.isFinite(musicFinishTimeSeconds) || musicFinishTimeSeconds < 0) {
     throw new Error('Live Heart music finish time is invalid');
   }
   const finishMilliseconds = Math.fround(Math.fround(musicFinishTimeSeconds) * Math.fround(1000));
-  const scaled = Math.fround(
-    Math.fround(finishMilliseconds * Math.fround(10_000)) / Math.fround(120_000),
-  );
-  return Math.trunc(scaled) / 1000;
+  const scaled = Math.fround(Math.fround(finishMilliseconds * factor) / Math.fround(120_000));
+  return Math.ceil(scaled) / 1000;
 }
 
 export function createLiveHeartRuntimeState(musicFinishTimeSeconds: number): LiveHeartRuntimeState {
@@ -33,8 +35,23 @@ export function createLiveHeartRuntimeState(musicFinishTimeSeconds: number): Liv
     throwLimit: defaultHeartLimit,
     showPercentage: defaultShowPercentage,
     baseLifeTimeSeconds: calculateLiveHeartBaseLifeTimeSeconds(musicFinishTimeSeconds),
+    skillLifeTimeSeconds: liveHeartLifeSeconds(musicFinishTimeSeconds, 1_000),
     stageHearts: [],
     hiddenHeartBatches: [],
+  };
+}
+
+export function extendLiveHeartLifeForSkill<State extends LiveHeartRuntimeState>(
+  state: State,
+): State {
+  const extra = Math.fround(state.skillLifeTimeSeconds);
+  function extend<T extends { lifeTimeSeconds: number }>(heart: T): T {
+    return { ...heart, lifeTimeSeconds: Math.fround(Math.fround(heart.lifeTimeSeconds) + extra) };
+  }
+  return {
+    ...state,
+    stageHearts: state.stageHearts.map(extend),
+    hiddenHeartBatches: state.hiddenHeartBatches.map(extend),
   };
 }
 

@@ -1,3 +1,4 @@
+import { extendLiveHeartLifeForSkill } from '../runtime/live/heartRuntime.ts';
 import { liveCurrentHandCardInstanceIds, liveHandCardButtonId } from '../runtime/cards/liveHand.ts';
 import { beginLiveAllHandSkill } from '../runtime/cards/allHandDeckActions.ts';
 import { moveCardsToBoard } from './cards/deckBoard.ts';
@@ -190,6 +191,7 @@ function activateCard(
   let next: GameState = {
     ...state,
     currentSkillType: 2,
+    hearts: extendLiveHeartLifeForSkill(state.hearts),
     onceSkillCostChanges: Object.fromEntries(
       Object.entries(state.onceSkillCostChanges).filter(([id]) => id !== card.cardInstanceId),
     ),
