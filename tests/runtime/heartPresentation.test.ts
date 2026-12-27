@@ -12,8 +12,8 @@ const heart = (overrides: Partial<LiveStageHeart> = {}): LiveStageHeart => ({
   showState: 'show',
   spawnElapsedSeconds: 0,
   spawnDurationSeconds: 0.5,
-  spawnStartPosition: { x: 1, y: -1 },
-  waitPosition: { x: 1, y: 0 },
+  spawnStartPosition: { x: 1, y: -1, z: -15 },
+  waitPosition: { x: 1, y: 0, z: -15 },
   flashElapsedSeconds: 0,
   collectElapsedSeconds: 0,
   collectMoveDurationSeconds: 1,
@@ -52,7 +52,7 @@ test('Wait中は毎秒0.2の速度で落下する', () => {
     ],
     0,
   );
-  expect(presentation?.position).toEqual({ x: 1, y: -0.4 });
+  expect(presentation?.position).toEqual({ x: 1, y: -0.4, z: -15 });
   expect(presentation?.alpha).toBe(1);
 });
 

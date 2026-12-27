@@ -197,14 +197,25 @@ test('Heartごとに保存済み範囲から出現位置と移動時間を生成
     },
   );
   expect(spawned.state.stageHearts[0]).toMatchObject({
-    waitPosition: { x: -5.5, y: 0.5 },
+    waitPosition: { x: -5.5, y: 2.5, z: -5 },
     spawnElapsedSeconds: 0,
     phase: 'throw',
   });
-  expect(spawned.state.stageHearts[0]?.spawnStartPosition.y).toBeCloseTo(-0.7);
+  expect(spawned.state.stageHearts[0]?.spawnStartPosition.y).toBeCloseTo(1.3);
   expect(spawned.state.stageHearts[0]?.spawnDurationSeconds).toBeCloseTo(0.55);
 
   const waiting = advanceLiveHeartRuntime(spawned.state, 0.55, false);
   expect(waiting.state.stageHearts[0]?.spawnElapsedSeconds).toBeCloseTo(0.55);
   expect(waiting.state.stageHearts[0]?.phase).toBe('wait');
+});
+
+test('中央から左右への距離の二乗に応じて高さと奥行きを変える', () => {
+  for (const x of [-2.75, 0, 2.75]) {
+    const { stageHearts } = spawnLiveBeatHearts(createLiveHeartRuntimeState(120), 1, (min, max) =>
+      min === -5.5 ? x : midpointRandom(min, max),
+    ).state;
+    const target = x === 0 ? { x, y: -0.5, z: -15 } : { x, y: 0, z: -12.5 };
+    expect(stageHearts[0]?.waitPosition).toEqual(target);
+    expect(stageHearts[0]?.spawnStartPosition).toEqual({ ...target, y: target.y - 1 });
+  }
 });

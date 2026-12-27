@@ -1,8 +1,8 @@
-import type { LiveStageHeart } from './heartTypes.ts';
+import type { LiveHeartPosition, LiveStageHeart } from './heartTypes.ts';
 
 export type LiveHeartPresentation = Readonly<{
   rank: 0 | 1 | 2 | 3 | 4;
-  position: Readonly<{ x: number; y: number }>;
+  position: LiveHeartPosition;
   scale: number;
   alpha: number;
   collectionProgress: number;
@@ -59,6 +59,7 @@ export function projectLiveHeartPresentations(
     }
     const easedSpawnProgress = spawnProgress === 1 ? 1 : 1 - 2 ** (-10 * spawnProgress);
     const position = {
+      z: heart.waitPosition.z,
       x:
         heart.spawnStartPosition.x +
         (heart.waitPosition.x - heart.spawnStartPosition.x) * easedSpawnProgress,

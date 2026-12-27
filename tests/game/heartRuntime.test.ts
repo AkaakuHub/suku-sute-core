@@ -71,8 +71,11 @@ describe('きらめきの生成と移動', () => {
     for (const heart of spawned.state.stageHearts) {
       expect(heart.waitPosition.x).toBeGreaterThanOrEqual(-5.5);
       expect(heart.waitPosition.x).toBeLessThanOrEqual(5.5);
-      expect(heart.waitPosition.y).toBeGreaterThanOrEqual(-1.5);
-      expect(heart.waitPosition.y).toBeLessThanOrEqual(0.5);
+      const ratio = Math.abs(heart.waitPosition.x) / 5.5;
+      const baseY = heart.waitPosition.y - 2 * ratio ** 2;
+      expect(baseY).toBeGreaterThanOrEqual(-1.5);
+      expect(baseY).toBeLessThanOrEqual(0.5);
+      expect(heart.waitPosition.z).toBeCloseTo(-15 + 10 * ratio ** 2, 4);
       expect(heart.waitPosition.y - heart.spawnStartPosition.y).toBeCloseTo(1, 0);
       expect(heart.spawnDurationSeconds).toBeGreaterThanOrEqual(0.45);
       expect(heart.spawnDurationSeconds).toBeLessThanOrEqual(0.55);

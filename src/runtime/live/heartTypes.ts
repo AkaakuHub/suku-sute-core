@@ -2,7 +2,7 @@ export type LiveHeartPhase = 'throw' | 'wait' | 'flash' | 'collect';
 export type LiveHeartShowState = 'show' | 'hide-after-throw';
 export type LiveHeartRandomRange = (minimum: number, maximum: number) => number;
 
-export type LiveHeartPosition = Readonly<{ x: number; y: number }>;
+export type LiveHeartPosition = Readonly<{ x: number; y: number; z: number }>;
 
 export type LiveStageHeart = Readonly<{
   lifeTimeSeconds: number;

@@ -91,12 +91,16 @@ export function spawnLiveHearts<State extends LiveHeartRuntimeState>(
   const hideAfterThrowCount = throwCount - showCount;
   const hiddenCount = createdCount - throwCount;
   const createStageHeart = (showState: LiveHeartShowState): LiveStageHeart => {
+    const x = randomValue(randomRange, -5.5, 5.5);
+    const y = randomValue(randomRange, -1.5, 0.5);
+    const ratio = Math.fround(Math.abs(x) / 5.5);
     const waitPosition = {
-      x: randomValue(randomRange, -5.5, 5.5),
-      y: randomValue(randomRange, -1.5, 0.5),
+      x,
+      y: Math.fround(y + Math.fround(ratio * (ratio + ratio))),
+      z: Math.fround(Math.fround(ratio * Math.fround(ratio * 10)) - 15),
     };
     const spawnStartPosition = {
-      x: waitPosition.x,
+      ...waitPosition,
       y: Math.fround(waitPosition.y - randomValue(randomRange, 0.8, 1.2)),
     };
     return {

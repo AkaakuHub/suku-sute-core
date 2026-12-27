@@ -26,7 +26,10 @@ export function validateState(state: LiveHeartRuntimeState): void {
         !Number.isFinite(heart.spawnDurationSeconds) ||
         heart.spawnDurationSeconds <= 0 ||
         ![heart.spawnStartPosition, heart.waitPosition].every(
-          (position) => Number.isFinite(position.x) && Number.isFinite(position.y),
+          (position) =>
+            Number.isFinite(position.x) &&
+            Number.isFinite(position.y) &&
+            Number.isFinite(position.z),
         ) ||
         !Number.isFinite(heart.flashElapsedSeconds) ||
         heart.flashElapsedSeconds < 0 ||
