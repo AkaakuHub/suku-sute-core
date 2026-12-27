@@ -1,4 +1,4 @@
-import { ceilToInt32 } from '../numeric.ts';
+import { resolveLiveGaugeChangeAmount } from './gaugeSkillEffectValue.ts';
 import { validateLiveSkillEffectPower, type LiveSkillEffectPower } from './skillEffectPower.ts';
 import type { LiveRegenGaugeApplication } from './regenGaugeSkill.ts';
 
@@ -26,13 +26,9 @@ export function resolveLiveRegenGaugeObservation(
   maximumMental: number,
 ): LiveRegenGaugeObservation | null {
   if (application.calculationType !== 1) return null;
-  const value =
-    application.gauge === 'mental'
-      ? Math.fround(Math.fround(maximumMental) * Math.fround(Math.fround(application.value) / 100))
-      : Math.fround(application.value);
   return {
     actionType: application.gauge === 'mental' ? 5 : 10,
     gauge: application.gauge,
-    amount: ceilToInt32(value),
+    amount: resolveLiveGaugeChangeAmount(application.gauge, application.value, maximumMental),
   };
 }

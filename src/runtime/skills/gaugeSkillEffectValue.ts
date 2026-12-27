@@ -1,4 +1,5 @@
 import type { LiveSkillEffect } from './skillTypes.ts';
+import { ceilToInt32 } from '../numeric.ts';
 import type { LiveSkillEffectPower } from './skillEffectPower.ts';
 import { validateLiveSkillEffectPower } from './skillEffectPower.ts';
 import { calculateLiveSkillMoodCorrection } from '../live/skillMood.ts';
@@ -52,10 +53,23 @@ export function resolveLiveGaugeSkillEffectAmount(
     input.currentMoodValue,
     bonusMood.effectValue / 10_000,
   );
-  return Math.trunc(
+  const powered = Math.ceil(
     Math.fround(
-      Math.fround(Math.fround(moodValue + baseValue) + input.power.addValue) *
-        input.power.multiplyFactor,
-    ) * input.power.effectPower,
+      Math.fround(Math.fround(moodValue + baseValue) + Math.fround(input.power.addValue)) *
+        Math.fround(input.power.multiplyFactor),
+    ),
   );
+  return Math.fround(powered * Math.fround(input.power.effectPower));
+}
+
+export function resolveLiveGaugeChangeAmount(
+  gauge: 'mental' | 'voltage',
+  value: number,
+  maximumMental: number,
+): number {
+  const amount =
+    gauge === 'mental'
+      ? Math.fround(Math.fround(maximumMental) * Math.fround(Math.fround(value) / 100))
+      : Math.fround(value);
+  return ceilToInt32(amount);
 }
