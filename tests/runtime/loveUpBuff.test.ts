@@ -58,6 +58,17 @@ test('Proxyに吸収されたLOVE UPは追加バフを消費し通常のLOVE補�
   expect(result.state.additionalBuffs).toEqual([]);
 });
 
+test('変換したLOVE UPもProxyに吸収されると通常のLOVE補正へ加えない', () => {
+  const result = activateLiveConvertedLoveUpBuff(
+    createLiveLoveUpBuffState(),
+    { effectId: '1', value: 36, disabledType: 0, duration: { kind: 'full-end' } },
+    { card, absorbSkillEffect: (value) => value === 36 },
+  );
+
+  expect(result.effectAmount).toBe(0);
+  expect(liveLoveUpBonusScoreValue(result.state)).toBe(0);
+});
+
 test('同じLOVE UP skillを再発動して発動ごとの効果時間を保持する', () => {
   const first = activateLiveLoveUpBuff(createLiveLoveUpBuffState(), loveUpEffect, {
     currentTimeSeconds: 1,
@@ -132,7 +143,7 @@ test('通常回収の加点後に解除種別1と2のLOVE UPを終了する', ()
     state = activateLiveConvertedLoveUpBuff(
       state,
       { effectId: String(disabledType), value, disabledType, duration: { kind: 'full-end' } },
-      { card },
+      { card, absorbSkillEffect: () => false },
     ).state;
   }
 
@@ -146,7 +157,7 @@ test('LOVE UPは効果ごとの単精度値を倍精度で累計する', () => {
     state = activateLiveConvertedLoveUpBuff(
       state,
       { effectId: String(value), value, disabledType: 0, duration: { kind: 'full-end' } },
-      { card },
+      { card, absorbSkillEffect: () => false },
     ).state;
   }
 

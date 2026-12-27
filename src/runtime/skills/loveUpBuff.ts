@@ -48,6 +48,7 @@ export function activateLiveConvertedLoveUpBuff(
   }>,
   input: Readonly<{
     card: LiveAdditionalBuffCard;
+    absorbSkillEffect: (amount: number) => boolean;
   }>,
 ): Readonly<{ state: LiveLoveUpBuffState; effectAmount: number }> {
   if (
@@ -57,7 +58,10 @@ export function activateLiveConvertedLoveUpBuff(
     throw new Error('Live converted LOVE UP effect is invalid');
   }
   const additional = applyLoveAdditionalBuffs(state, input.card, effect.value);
-  const effectAmount = Math.trunc(additional.value);
+  const effectAmount = Math.ceil(additional.value);
+  if (effectAmount >= 0 && input.absorbSkillEffect(effectAmount)) {
+    return { state: additional.state, effectAmount: 0 };
+  }
   return {
     effectAmount,
     state:
