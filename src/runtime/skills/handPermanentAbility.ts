@@ -64,7 +64,7 @@ export function liveEmbeddedSkillEffectIds(
 ): ReadonlySet<string> {
   const embedded = new Set(liveBranchEmbeddedSkillEffectIds(effects));
   for (const effect of effects) {
-    if (effect.actionType !== 46 && effect.actionType !== 903) continue;
+    if (![46, 903, 905, 906].includes(effect.actionType)) continue;
     for (const id of liveEmbeddedSkillEffectReferenceIds(effect)) embedded.add(id);
   }
   for (const effectId of liveAdditionalHeartEmbeddedSkillEffectIds(effects)) {

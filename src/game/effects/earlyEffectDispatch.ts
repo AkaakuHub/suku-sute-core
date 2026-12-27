@@ -3,7 +3,7 @@ import { activateMoodChangeSkill } from './moodChangeSkill.ts';
 import { activateGenesisSkill } from './genesisSkill.ts';
 import { activateSpecialAppealToken } from './specialAppealToken.ts';
 import { forceProxySkillActivation, registerProxySkill } from './proxySkill.ts';
-import { activateUseCountInduce, activateUseInduce } from './useInduce.ts';
+import { activateUseInduce } from './useInduce.ts';
 import { activateEffectInduce } from './effectInduce.ts';
 import { activateCardMoveInduce } from './cardMoveInduce.ts';
 import type { EffectApplier } from './induceSkillEffect.ts';
@@ -38,8 +38,8 @@ export function dispatchEarlyEffect(
     return activateMoodChangeSkill(state, effect, card, multiplier, addValue, effectPower);
   if (effect.kind === 'genesis-skill') return activateGenesisSkill(state, effect, card);
   if (effect.kind === 'special-appeal-token') return activateSpecialAppealToken(state, effect);
-  if (effect.kind === 'use-induce') return activateUseInduce(state, effect, card, apply);
-  if (effect.kind === 'use-count-induce') return activateUseCountInduce(state, effect, card, apply);
+  if (effect.kind === 'use-induce' || effect.kind === 'use-count-induce')
+    return activateUseInduce(state, effect, card, apply);
   if (effect.kind === 'effect-induce') return activateEffectInduce(state, effect, card);
   if (effect.kind === 'card-move-induce') return activateCardMoveInduce(state, effect, card);
   if (effect.kind === 'heart-limit-boost')

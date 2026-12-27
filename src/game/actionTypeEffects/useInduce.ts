@@ -15,7 +15,7 @@ export function createUseInduceEffect(input: Input): Effect {
     input.actionType === 905 ? 'USE_INDUCE_EFFECT_ID1' : 'USE_COUNT_INDUCE_EFFECT_ID1';
   const limitDetailType =
     input.actionType === 905 ? 'USE_INDUCE_LIMIT_NUM' : 'USE_COUNT_INDUCE_LIMIT_NUM';
-  const targetEffectId = find(input.details, targetDetailType)?.id ?? null;
+  const targetEffectId = find(input.details, targetDetailType)?.value ?? null;
   const childEffects = childFor(input.childEffects, targetEffectId);
   const limit = find(input.details, limitDetailType)?.value ?? 0n;
   if (!isInt64(limit)) throw new Error('使用誘発の回数上限が正しくありません。');
