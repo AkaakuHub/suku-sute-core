@@ -1,3 +1,6 @@
+import { applyLiveGaugeEffectApplications } from '../../src/runtime/live/gaugeEffect.ts';
+import { createLiveGenesisState } from '../../src/runtime/skills/genesisSkill.ts';
+import { createLiveConvertVoltageUpState } from '../../src/runtime/skills/convertVoltageUp.ts';
 import { expect, test } from 'vite-plus/test';
 import {
   advanceLiveAutomaticGaugeRuntime,
@@ -109,4 +112,24 @@ test('Live Voltage levelは現在point以下の最大thresholdから投影する
     nextLevelVoltage: 31n,
     maximumBaseLevel: 3,
   });
+});
+
+test('メンタルダウンからの復帰中に上限を超えて回復すると実際の回復量だけを整数で通知する', () => {
+  const gauges = createLiveAutomaticGaugeRuntimeState(input);
+  const state = {
+    gauges: { ...gauges, mental: { ...gauges.mental, currentMental: 0.75 } },
+    genesis: createLiveGenesisState(),
+    convertVoltageUpEffects: createLiveConvertVoltageUpState(),
+    currentTimeSeconds: 1,
+  };
+  const result = applyLiveGaugeEffectApplications(
+    state,
+    [
+      { actionType: 3, gauge: 'mental', amount: 5 },
+      { actionType: 3, gauge: 'mental', amount: 1 },
+    ],
+    input,
+  );
+  expect(result.gauges.mental.currentMental).toBe(2);
+  expect(result.mentalRecoveries).toEqual([2]);
 });
