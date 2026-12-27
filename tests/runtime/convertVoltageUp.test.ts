@@ -43,6 +43,12 @@ describe('Live Convert Voltage Up', () => {
     expect(twice.state).toEqual([]);
   });
 
+  test('ボルテージをLOVEアップへ変換した値を切り上げる', () => {
+    const state = activateLiveConvertVoltageUp([], effect('22001', 2, 4_800, 0, 0), input);
+
+    expect(convertLiveVoltageUp(state, 3, 0).conversion?.amount).toBe(3);
+  });
+
   test('ミリ秒・セクション・ライブ終了の寿命で登録を解除する', () => {
     const milliseconds = activateLiveConvertVoltageUp(
       [],

@@ -165,10 +165,21 @@ export function convertLiveVoltageUp<Card>(
   const product = BigInt.asIntN(32, BigInt(selected.num) * BigInt.asIntN(32, BigInt(voltageUp)));
   const raw = Math.fround(Math.fround(Number(product)) / Math.fround(10_000));
   const rounded = Math.fround(Math.ceil(Math.fround(raw * 10)) / 10);
-  const amount =
-    selected.destination === 'mental-barrier'
-      ? rounded
-      : Math.trunc(selected.destination === 'heart' ? rounded : raw);
+  let amount: number;
+  switch (selected.destination) {
+    case 'heart':
+      amount = Math.trunc(rounded);
+      break;
+    case 'love-up':
+      amount = Math.ceil(raw);
+      break;
+    case 'mental-recovery':
+      amount = Math.trunc(raw);
+      break;
+    case 'mental-barrier':
+      amount = rounded;
+      break;
+  }
   const conversions = Number(BigInt.asIntN(32, BigInt(selected.conversions + 1)));
   return {
     state:
