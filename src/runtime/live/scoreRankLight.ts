@@ -10,16 +10,26 @@ const lightCounts = {
   yellow: 15,
 } as const;
 
+export type LiveScoreTarget =
+  | Readonly<{ targetScore: bigint }>
+  | Readonly<{ bRankScore: bigint; aRankScore: bigint; sRankScore: bigint }>;
+
 export function projectLiveScoreRankLightCounts(
   displayScore: bigint,
-  thresholds: Readonly<{
-    bRankScore: bigint;
-    aRankScore: bigint;
-    sRankScore: bigint;
-  }>,
+  thresholds: LiveScoreTarget,
 ): LiveScoreRankLightCounts {
+  if (displayScore < 0n) throw new Error('Live display score is negative');
+  if ('targetScore' in thresholds) {
+    if (thresholds.targetScore <= 0n) throw new Error('Live target score is invalid');
+    const { blue, green, yellow } = lightCounts;
+    const lit = litCount(displayScore, 0n, thresholds.targetScore, blue + green + yellow);
+    return {
+      blue: Math.min(blue, lit),
+      green: Math.min(green, Math.max(0, lit - blue)),
+      yellow: Math.max(0, lit - blue - green),
+    };
+  }
   if (
-    displayScore < 0n ||
     thresholds.bRankScore <= 0n ||
     thresholds.aRankScore <= thresholds.bRankScore ||
     thresholds.sRankScore <= thresholds.aRankScore
@@ -40,7 +50,7 @@ export function projectLiveScoreRankLightCounts(
 
 function litCount(score: bigint, rangeStart: bigint, rangeEnd: bigint, count: number): number {
   if (score < rangeStart) return 0;
-  const numerator = (score - rangeStart) * BigInt(count);
-  const denominator = rangeEnd - rangeStart;
-  return Math.min(count, Number(numerator / denominator));
+  if (score >= rangeEnd) return count;
+  const rate = Math.fround(Number(score - rangeStart) / Number(rangeEnd - rangeStart));
+  return Math.floor(Math.fround(rate * count));
 }
