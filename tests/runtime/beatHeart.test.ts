@@ -1,7 +1,8 @@
 import { expect, test } from 'vite-plus/test';
 import { calculateLiveBeatHeart } from '../../src/runtime/live/beatHeart.ts';
+import { calculateLiveSkillHeartCreateCount } from '../../src/runtime/live/heartCreation.ts';
 
-test('Live Beat Heartはcardごとに0方向へ切り捨てて平均しbuffとratioを順番どおり適用する', () => {
+test('Live Beat Heartはカードごとに切り上げて平均しbuffとratioを順番どおり適用する', () => {
   const calls: Array<readonly [string, number]> = [];
   const result = calculateLiveBeatHeart(
     {
@@ -26,10 +27,10 @@ test('Live Beat Heartはcardごとに0方向へ切り捨てて平均しbuffとra
   );
 
   expect(calls).toEqual([
-    ['beat-point', 1.5],
-    ['beat-heart', 2],
+    ['beat-point', 2.5],
+    ['beat-heart', 4],
   ]);
-  expect(result).toEqual({ value: 2.75, createCount: 2 });
+  expect(result).toEqual({ value: 4.75, createCount: 5 });
 });
 
 test('Live Beat HeartはBeat Heart buffが空ならratio適用後の整数をcountにする', () => {
@@ -64,6 +65,23 @@ test('Live Beat Heartはruntimeと同じGoodMood分岐でmood倍率を決める'
       },
     ).createCount;
 
-  expect([createCount(40, 1), createCount(40, 2), createCount(40, 3)]).toEqual([140, 120, 100]);
-  expect([createCount(-40, 1), createCount(-40, 2), createCount(-40, 3)]).toEqual([100, 120, 140]);
+  expect([createCount(40, 1), createCount(40, 2), createCount(40, 3)]).toEqual([140, 121, 100]);
+  expect([createCount(-40, 1), createCount(-40, 2), createCount(-40, 3)]).toEqual([100, 121, 140]);
+});
+
+test('スキルハートはビートハート加算後の個数に回数を掛ける', () => {
+  const beatCount = () =>
+    calculateLiveBeatHeart(
+      {
+        cards: [{ beatPoint: 100, goodMood: 1 }],
+        musicBeatPoint: 1,
+        moodValue: 0,
+        heartAppearRatio: 1,
+      },
+      { applyBeatPointBuff: (value) => value, applyBeatHeartBuff: (value) => value + 2 },
+    ).createCount;
+
+  expect(calculateLiveSkillHeartCreateCount({ kind: 'beat-ratio', value: 10 }, 1, beatCount)).toBe(
+    30,
+  );
 });

@@ -1,3 +1,5 @@
+import { ceilToInt32 } from '../numeric.ts';
+
 export type LiveBeatHeartCard = Readonly<{
   beatPoint: number;
   goodMood: 1 | 2 | 3;
@@ -55,7 +57,7 @@ export function calculateLiveBeatHeart(
       Math.fround(Math.fround(moodFactor) * Math.fround(card.beatPoint)) *
         Math.fround(input.musicBeatPoint),
     );
-    const cardValue = Math.trunc(Math.fround(moodBeatPoint * 0.01));
+    const cardValue = ceilToInt32(Math.fround(moodBeatPoint * Math.fround(0.01)));
     cardValueSum = Math.fround(cardValueSum + cardValue);
   }
 
@@ -64,14 +66,15 @@ export function calculateLiveBeatHeart(
     ports.applyBeatPointBuff(averageCardValue),
     'beat point buff',
   );
-  const ratioValue = Math.trunc(
-    Math.fround(Math.fround(beatPointBuffedValue) * Math.fround(input.heartAppearRatio)),
+  const ratioValue = Math.fround(
+    Math.fround(beatPointBuffedValue) * Math.fround(input.heartAppearRatio),
   );
-  const value =
+  const buffedValue =
     ports.applyBeatHeartBuff === null
       ? ratioValue
-      : checkedPortValue(ports.applyBeatHeartBuff(ratioValue), 'Beat Heart buff');
-  return { value, createCount: Math.trunc(Math.fround(value)) };
+      : checkedPortValue(ports.applyBeatHeartBuff(ceilToInt32(ratioValue)), 'Beat Heart buff');
+  const value = Math.max(0, Math.fround(buffedValue));
+  return { value, createCount: ceilToInt32(value) };
 }
 
 function validateInput(

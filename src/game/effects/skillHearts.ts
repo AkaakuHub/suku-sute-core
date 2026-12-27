@@ -1,4 +1,4 @@
-import { calculateLiveHeartCreateCount } from '../../runtime/live/heartCreation.ts';
+import { calculateLiveSkillHeartCreateCount } from '../../runtime/live/heartCreation.ts';
 import { beatHeartCount } from '../beat.ts';
 import { addHeartsWithLifeTime } from '../hearts.ts';
 import { moodValue } from '../projection.ts';
@@ -41,11 +41,11 @@ export function createSkillHeartsFromEffect(
     value = int32(action52.value);
   }
 
-  const baseCount =
-    effect.calculation === 'fixed'
-      ? Math.fround(value)
-      : Math.fround(Math.fround(value) * Math.fround(beatHeartCount(next)));
-  const count = calculateLiveHeartCreateCount(baseCount, effectPower);
+  const count = calculateLiveSkillHeartCreateCount(
+    { kind: effect.calculation === 'fixed' ? 'fixed' : 'beat-ratio', value },
+    effectPower,
+    () => beatHeartCount(next),
+  );
   const lifetimeSeconds =
     effect.displayTime.kind === 'milliseconds'
       ? Math.fround(int32(effect.displayTime.value) / 1000)

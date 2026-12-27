@@ -4,10 +4,24 @@ import type {
   LiveHeartSpawnResult,
 } from './heartTypes.ts';
 import { ceilToInt32 } from '../numeric.ts';
+import type { LiveAddHeartOption } from '../skills/addHeartSkill.ts';
 import { absorbLiveProxySkill, type LiveProxySkillLifecycle } from '../skills/proxyLifecycle.ts';
 
 export function calculateLiveHeartCreateCount(value: number, effectPower: number): number {
   return Math.max(1, ceilToInt32(Math.ceil(value) * Math.fround(effectPower)));
+}
+
+export function calculateLiveSkillHeartCreateCount(
+  calculation: LiveAddHeartOption['calculation'],
+  effectPower: number,
+  beatHeartCount: () => number,
+): number {
+  const baseCount = Math.fround(
+    calculation.kind === 'fixed'
+      ? calculation.value
+      : Math.fround(calculation.value) * Math.fround(beatHeartCount()),
+  );
+  return calculateLiveHeartCreateCount(baseCount, effectPower);
 }
 
 export function createLiveHearts<
