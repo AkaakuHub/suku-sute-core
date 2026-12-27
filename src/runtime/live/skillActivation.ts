@@ -46,6 +46,29 @@ export type LiveSkillCoolTimeProfile = Readonly<{
   overLimit: number;
 }>;
 
+export function createLiveSkillCoolTimeProfile(
+  effect: Readonly<{
+    num: number;
+    deckUnderAdd: number;
+    deckOverAdd: number;
+    deckUnderLimit: number;
+    deckOverLimit: number;
+  }>,
+  songTime: number,
+): LiveSkillCoolTimeProfile {
+  if (!Number.isFinite(songTime) || songTime <= 0) throw new Error('Invalid SongTime');
+  const numToValue = (num: number) => Math.fround(Math.fround(num) / 10_000);
+  const profile = {
+    baseSeconds: Math.fround(Math.fround(numToValue(effect.num) * Math.fround(songTime)) / 10_000),
+    underAddFactor: numToValue(effect.deckUnderAdd),
+    overAddFactor: numToValue(effect.deckOverAdd),
+    underLimit: effect.deckUnderLimit,
+    overLimit: effect.deckOverLimit,
+  };
+  validateSkillCoolTimeProfile(profile);
+  return profile;
+}
+
 export function calculateLiveSkillCoolTime(
   profile: LiveSkillCoolTimeProfile,
   currentDeckCardCount: number,

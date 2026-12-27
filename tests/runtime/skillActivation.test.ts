@@ -6,12 +6,25 @@ import {
   calculateLiveSkillCoolTime,
   canActivateLiveHandCardSkill,
   createLiveSkillCooldownState,
+  createLiveSkillCoolTimeProfile,
   resolveLiveSkillActivation,
   startLiveSkillCooldown,
 } from '../../src/runtime/live/skillActivation.ts';
 
 test('Live基礎cooldownはMusics.PlayTimeをruntimeのfloat32順で変換する', () => {
   expect(calculateLiveBaseSkillCooldownSeconds(139_259)).toBe(0.5439804792404175);
+});
+
+test('ActionType40は基本値だけに楽曲のSongTimeを乗じる', () => {
+  const profile = createLiveSkillCoolTimeProfile(
+    { num: 6666, deckUnderAdd: 2000, deckOverAdd: -400, deckUnderLimit: 2, deckOverLimit: 3 },
+    11605,
+  );
+  expect(profile.baseSeconds).toBe(0.7735893130302429);
+  expect(profile.underAddFactor).toBe(Math.fround(0.2));
+  expect(profile.overAddFactor).toBe(Math.fround(-0.04));
+  expect(calculateLiveSkillCoolTime(profile, 2, 10)).toBe(1.0830249786376953);
+  expect(calculateLiveSkillCoolTime(profile, 14, 10)).toBe(0.6807585954666138);
 });
 
 test('ActionType40はruntimeのdeck差分clampとfloat32式でcool timeを算出する', () => {
