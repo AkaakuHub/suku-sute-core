@@ -93,7 +93,7 @@ export function applyLiveSpecialAppealReset(
   const specialAppeal =
     state.specialAppeal !== null &&
     effect.includesSpecialAppeal &&
-    matchesResetTarget(effect.target, state.specialAppeal.card, source.card)
+    matchesLiveSpecialAppealResetTarget(effect.target, state.specialAppeal.card, source.card)
       ? {
           ...state.specialAppeal,
           used:
@@ -105,7 +105,7 @@ export function applyLiveSpecialAppealReset(
     specialAppeal,
     exSpecialAppeals: state.exSpecialAppeals.map((candidate) =>
       effect.includesExSpecialAppeal &&
-      matchesResetTarget(effect.target, candidate.card, source.card)
+      matchesLiveSpecialAppealResetTarget(effect.target, candidate.card, source.card)
         ? {
             ...candidate,
             token: { ...candidate.token, remainCoolTimeSeconds: 0 },
@@ -141,7 +141,7 @@ function resolveResetTarget(targetType: number, targetId: number): LiveSpecialAp
   }
 }
 
-function matchesResetTarget(
+export function matchesLiveSpecialAppealResetTarget(
   target: LiveSpecialAppealResetTarget,
   candidate: LiveSpecialAppealResetCard,
   source: LiveSpecialAppealResetCard,
