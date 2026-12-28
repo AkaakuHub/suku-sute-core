@@ -52,28 +52,40 @@ export function projectLiveHeartPresentations(
       throw new Error('Live Heart rank is invalid');
     const spawnProgress = Math.min(heart.spawnElapsedSeconds / heart.spawnDurationSeconds, 1);
     const waitElapsedSeconds = Math.max(heart.spawnElapsedSeconds - heart.spawnDurationSeconds, 0);
+    const fadeElapsed = Math.max(
+      0,
+      heart.spawnElapsedSeconds - (heart.fadeStartedAt ?? heart.spawnDurationSeconds),
+    );
     if (
       heart.showState === 'hide-after-throw' &&
-      waitElapsedSeconds + Number.EPSILON >= hideAfterThrowDurationSeconds
+      fadeElapsed + Number.EPSILON >= hideAfterThrowDurationSeconds
     ) {
       return [];
     }
-    const easedSpawnProgress = spawnProgress === 1 ? 1 : 1 - 2 ** (-10 * spawnProgress);
+    const thrown = heart.throwJumpHeight > 0;
+    const easedSpawnProgress = thrown
+      ? outQuad(spawnProgress)
+      : spawnProgress === 1
+        ? 1
+        : 1 - 2 ** (-10 * spawnProgress);
+    const jumpProgress = 2 * Math.min(easedSpawnProgress, 1 - easedSpawnProgress);
+    const verticalProgress = thrown ? outQuad(easedSpawnProgress) : easedSpawnProgress;
     const position = {
-      z: heart.waitPosition.z,
+      z:
+        heart.spawnStartPosition.z +
+        (heart.waitPosition.z - heart.spawnStartPosition.z) * easedSpawnProgress,
       x:
         heart.spawnStartPosition.x +
         (heart.waitPosition.x - heart.spawnStartPosition.x) * easedSpawnProgress,
       y:
         heart.spawnStartPosition.y +
-        (heart.waitPosition.y - heart.spawnStartPosition.y) * easedSpawnProgress +
+        (heart.waitPosition.y - heart.spawnStartPosition.y) * verticalProgress +
+        heart.throwJumpHeight * outQuad(jumpProgress) +
         waitFallSpeed * waitElapsedSeconds,
     };
     const spawnAlpha = Math.min(heart.spawnElapsedSeconds / spawnAlphaDurationSeconds, 1);
     const hideAlpha =
-      heart.showState === 'hide-after-throw'
-        ? 1 - waitElapsedSeconds / hideAfterThrowDurationSeconds
-        : 1;
+      heart.showState === 'hide-after-throw' ? 1 - fadeElapsed / hideAfterThrowDurationSeconds : 1;
     const flashCycle = (heart.flashElapsedSeconds / flashHalfCycleSeconds) % 2;
     const flashAlpha =
       heart.phase !== 'flash' ? 1 : flashCycle <= 1 ? 1 - flashCycle : flashCycle - 1;
@@ -82,8 +94,11 @@ export function projectLiveHeartPresentations(
       {
         rank,
         position,
-        scale: 1,
-        alpha: Math.max(Math.min(spawnAlpha, hideAlpha, flashAlpha, 1), 0),
+        scale: thrown ? 3 - 2 * easedSpawnProgress : 1,
+        alpha: Math.max(
+          Math.min(thrown ? outQuad(spawnAlpha) : spawnAlpha, hideAlpha, flashAlpha, 1),
+          0,
+        ),
         collectionProgress: collectProgress.position,
         collectionScale: collectProgress.scale,
         collectionJumpHeight:
@@ -102,4 +117,8 @@ function collectionProgress(heart: LiveStageHeart): Readonly<{ position: number;
     position: 1 - (1 - progress) ** 2,
     scale: progress <= 0.5 ? 1 : 1 - (progress - 0.5),
   };
+}
+
+function outQuad(progress: number) {
+  return 1 - (1 - progress) ** 2;
 }

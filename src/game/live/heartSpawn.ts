@@ -1,6 +1,10 @@
 import type { StarGatherHeartRuntimeState } from './heartTypes.ts';
 import type { LiveHeartRandomRange, LiveHeartSpawnResult } from '../../runtime/live/heartTypes.ts';
-import { createLiveHeartRuntimeState, spawnLiveHearts } from '../../runtime/live/heartRuntime.ts';
+import {
+  createLiveHeartRuntimeState,
+  spawnLiveHearts,
+  spawnLiveSkillHearts,
+} from '../../runtime/live/heartRuntime.ts';
 import { validatePresentationState } from './heartState.ts';
 
 export function createStarGatherHeartRuntimeState(
@@ -28,8 +32,25 @@ export function spawnStarGatherHearts(
   lifeTimeSeconds: number,
   randomRange: LiveHeartRandomRange,
 ): LiveHeartSpawnResult<StarGatherHeartRuntimeState> {
+  return spawn(state, requestedCount, lifeTimeSeconds, randomRange, spawnLiveHearts);
+}
+export function spawnStarGatherSkillHearts(
+  state: StarGatherHeartRuntimeState,
+  requestedCount: number,
+  lifeTimeSeconds: number,
+  randomRange: LiveHeartRandomRange,
+) {
+  return spawn(state, requestedCount, lifeTimeSeconds, randomRange, spawnLiveSkillHearts);
+}
+function spawn(
+  state: StarGatherHeartRuntimeState,
+  requestedCount: number,
+  lifeTimeSeconds: number,
+  randomRange: LiveHeartRandomRange,
+  create: typeof spawnLiveHearts,
+) {
   validatePresentationState(state);
-  return spawnLiveHearts(
+  return create(
     { ...state, generationCount: state.generationCount + Number(requestedCount > 0) },
     requestedCount,
     lifeTimeSeconds,

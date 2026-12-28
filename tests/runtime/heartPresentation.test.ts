@@ -12,6 +12,8 @@ const heart = (overrides: Partial<LiveStageHeart> = {}): LiveStageHeart => ({
   showState: 'show',
   spawnElapsedSeconds: 0,
   spawnDurationSeconds: 0.5,
+  throwJumpHeight: 0,
+  fadeStartedAt: null,
   spawnStartPosition: { x: 1, y: -1, z: -15 },
   waitPosition: { x: 1, y: 0, z: -15 },
   flashElapsedSeconds: 0,
@@ -118,4 +120,26 @@ test('Collectは収束中に1回跳躍し後半だけ0.5倍まで縮小する', 
   expect(presentation?.collectionProgress).toBe(0.75);
   expect(presentation?.collectionJumpHeight).toBeCloseTo(Math.SQRT1_2 * 0.75);
   expect(presentation?.collectionScale).toBe(1);
+});
+
+test('スキルハートは手前から跳ねて待機位置で等倍になる', () => {
+  const at = (spawnElapsedSeconds: number) =>
+    projectLiveHeartPresentations(
+      [
+        heart({
+          spawnElapsedSeconds,
+          spawnDurationSeconds: 0.8,
+          throwJumpHeight: 2,
+          spawnStartPosition: { x: 0, y: -5, z: -30 },
+        }),
+      ],
+      4,
+      null,
+    )[0];
+  expect(at(0)?.scale).toBe(3);
+  expect(at(0.4)?.scale).toBe(1.5);
+  expect(at(0.4)?.position.z).toBe(-18.75);
+  expect(at(0.4)?.position.y).toBeCloseTo(1.1875);
+  expect(at(0.8)?.scale).toBe(1);
+  expect(at(0.8)?.position).toEqual({ x: 1, y: 0, z: -15 });
 });

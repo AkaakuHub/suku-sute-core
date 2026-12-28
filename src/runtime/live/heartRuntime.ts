@@ -69,6 +69,25 @@ export function spawnLiveHearts<State extends LiveHeartRuntimeState>(
   lifeTimeSeconds: number,
   randomRange: LiveHeartRandomRange,
 ): LiveHeartSpawnResult<State> {
+  return spawnHearts(state, requestedCount, lifeTimeSeconds, randomRange, false);
+}
+
+export function spawnLiveSkillHearts<State extends LiveHeartRuntimeState>(
+  state: State,
+  requestedCount: number,
+  lifeTimeSeconds: number,
+  randomRange: LiveHeartRandomRange,
+): LiveHeartSpawnResult<State> {
+  return spawnHearts(state, requestedCount, lifeTimeSeconds, randomRange, true);
+}
+
+function spawnHearts<State extends LiveHeartRuntimeState>(
+  state: State,
+  requestedCount: number,
+  lifeTimeSeconds: number,
+  randomRange: LiveHeartRandomRange,
+  thrown: boolean,
+): LiveHeartSpawnResult<State> {
   validateState(state);
   if (
     !Number.isSafeInteger(requestedCount) ||
@@ -85,7 +104,9 @@ export function spawnLiveHearts<State extends LiveHeartRuntimeState>(
   const displayCount = Math.ceil(
     Math.fround(Math.fround(createdCount * state.showPercentage) * Math.fround(0.01)),
   );
-  const currentShowCount = state.stageHearts.filter((heart) => heart.showState === 'show').length;
+  const currentShowCount = state.stageHearts.filter(
+    (heart) => heart.phase !== 'collect' && heart.showState === 'show',
+  ).length;
   const showCount = Math.min(displayCount, Math.max(state.showLimit - currentShowCount, 0));
   const throwCount = Math.min(displayCount, state.throwLimit);
   const hideAfterThrowCount = throwCount - showCount;
@@ -99,16 +120,26 @@ export function spawnLiveHearts<State extends LiveHeartRuntimeState>(
       y: Math.fround(y + Math.fround(ratio * (ratio + ratio))),
       z: Math.fround(Math.fround(ratio * Math.fround(ratio * 10)) - 15),
     };
-    const spawnStartPosition = {
-      ...waitPosition,
-      y: Math.fround(waitPosition.y - randomValue(randomRange, 0.8, 1.2)),
-    };
+    const spawnStartPosition = thrown
+      ? {
+          x: Math.fround(x + randomValue(randomRange, -1, 1)),
+          y: Math.fround(-5 + randomValue(randomRange, -1, 1)),
+          z: -30,
+        }
+      : {
+          ...waitPosition,
+          y: Math.fround(waitPosition.y - randomValue(randomRange, 0.8, 1.2)),
+        };
     return {
       lifeTimeSeconds,
       phase: 'throw',
       showState,
       spawnElapsedSeconds: 0,
-      spawnDurationSeconds: Math.fround(randomValue(randomRange, 0.9, 1.1) * spawnDurationSeconds),
+      spawnDurationSeconds: Math.fround(
+        randomValue(randomRange, 0.9, 1.1) * (thrown ? Math.fround(0.8) : spawnDurationSeconds),
+      ),
+      fadeStartedAt: null,
+      throwJumpHeight: thrown ? randomValue(randomRange, 1, 3) : 0,
       spawnStartPosition,
       waitPosition,
       flashElapsedSeconds: 0,
@@ -121,7 +152,13 @@ export function spawnLiveHearts<State extends LiveHeartRuntimeState>(
     state: {
       ...state,
       stageHearts: [
-        ...state.stageHearts,
+        ...state.stageHearts.map((heart) =>
+          heart.showState === 'hide-after-throw' &&
+          heart.fadeStartedAt === null &&
+          heart.spawnElapsedSeconds < heart.spawnDurationSeconds
+            ? { ...heart, fadeStartedAt: heart.spawnElapsedSeconds }
+            : heart,
+        ),
         ...Array.from({ length: showCount }, () => createStageHeart('show')),
         ...Array.from({ length: hideAfterThrowCount }, () => createStageHeart('hide-after-throw')),
       ],

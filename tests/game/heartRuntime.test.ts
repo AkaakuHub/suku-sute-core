@@ -47,12 +47,12 @@ describe('きらめきの生成と移動', () => {
     ).toBe(0);
     const second = spawnStarGatherBeatHearts(collected.state, 5, maximum);
     const recollected = collectStarGatherHeartRuntime(second.state, maximum);
-    expect(recollected.state.collectionSoundDelays).toHaveLength(10);
+    expect(recollected.state.collectionSoundDelays).toHaveLength(15);
     const arrived = advanceStarGatherHeartRuntime(recollected.state, 1.2, false);
-    expect(arrived.state.collectionSoundCount).toBe(10);
+    expect(arrived.state.collectionSoundCount).toBe(15);
     expect(arrived.state.collectionSoundDelays).toHaveLength(0);
     expect(advanceStarGatherHeartRuntime(arrived.state, 1, false).state.collectionSoundCount).toBe(
-      10,
+      15,
     );
   });
 

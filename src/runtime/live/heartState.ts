@@ -23,6 +23,8 @@ export function validateState(state: LiveHeartRuntimeState): void {
         !Number.isFinite(heart.lifeTimeSeconds) ||
         !Number.isFinite(heart.spawnElapsedSeconds) ||
         heart.spawnElapsedSeconds < 0 ||
+        !Number.isFinite(heart.throwJumpHeight) ||
+        heart.throwJumpHeight < 0 ||
         !Number.isFinite(heart.spawnDurationSeconds) ||
         heart.spawnDurationSeconds <= 0 ||
         ![heart.spawnStartPosition, heart.waitPosition].every(

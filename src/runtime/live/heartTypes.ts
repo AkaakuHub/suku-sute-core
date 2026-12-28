@@ -10,6 +10,8 @@ export type LiveStageHeart = Readonly<{
   showState: LiveHeartShowState;
   spawnElapsedSeconds: number;
   spawnDurationSeconds: number;
+  throwJumpHeight: number;
+  fadeStartedAt: number | null;
   spawnStartPosition: LiveHeartPosition;
   waitPosition: LiveHeartPosition;
   flashElapsedSeconds: number;
