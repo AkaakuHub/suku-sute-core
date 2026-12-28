@@ -47,9 +47,9 @@ export function collectStarGatherHeartRuntime(
       ...collected.state,
       collectionSoundDelays: [
         ...state.collectionSoundDelays,
-        ...collected.state.stageHearts.map(
-          (heart) => heart.collectMoveDurationSeconds * randomValue(randomRange, 0.7, 1),
-        ),
+        ...collected.state.stageHearts
+          .slice(collected.state.stageHearts.length - collected.animationHeartCount)
+          .map((heart) => heart.collectMoveDurationSeconds * randomValue(randomRange, 0.7, 1)),
       ],
     },
   };

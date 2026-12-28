@@ -1,3 +1,4 @@
+import { drawHeartPosition } from './heartDisplay.ts';
 import type { LiveHeartShowState } from './heartTypes.ts';
 import type { LiveHeartRandomRange } from './heartTypes.ts';
 import type { LiveStageHeart } from './heartTypes.ts';
@@ -32,10 +33,11 @@ export function createLiveHeartRuntimeState(musicFinishTimeSeconds: number): Liv
   return {
     heartLimit: defaultHeartLimit,
     showLimit: defaultShowLimit,
-    throwLimit: defaultHeartLimit,
+    throwLimit: defaultShowLimit,
     showPercentage: defaultShowPercentage,
     baseLifeTimeSeconds: calculateLiveHeartBaseLifeTimeSeconds(musicFinishTimeSeconds),
     skillLifeTimeSeconds: liveHeartLifeSeconds(musicFinishTimeSeconds, 1_000),
+    availablePositions: [],
     stageHearts: [],
     hiddenHeartBatches: [],
   };
@@ -111,15 +113,11 @@ function spawnHearts<State extends LiveHeartRuntimeState>(
   const throwCount = Math.min(displayCount, state.throwLimit);
   const hideAfterThrowCount = throwCount - showCount;
   const hiddenCount = createdCount - throwCount;
+  let positionIndex = 0;
   const createStageHeart = (showState: LiveHeartShowState): LiveStageHeart => {
-    const x = randomValue(randomRange, -5.5, 5.5);
-    const y = randomValue(randomRange, -1.5, 0.5);
-    const ratio = Math.fround(Math.abs(x) / 5.5);
-    const waitPosition = {
-      x,
-      y: Math.fround(y + Math.fround(ratio * (ratio + ratio))),
-      z: Math.fround(Math.fround(ratio * Math.fround(ratio * 10)) - 15),
-    };
+    const waitPosition =
+      state.availablePositions[positionIndex++] ?? drawHeartPosition(randomRange);
+    const { x } = waitPosition;
     const spawnStartPosition = thrown
       ? {
           x: Math.fround(x + randomValue(randomRange, -1, 1)),
@@ -151,6 +149,7 @@ function spawnHearts<State extends LiveHeartRuntimeState>(
   return {
     state: {
       ...state,
+      availablePositions: state.availablePositions.slice(throwCount),
       stageHearts: [
         ...state.stageHearts.map((heart) =>
           heart.showState === 'hide-after-throw' &&
@@ -217,6 +216,10 @@ export function changeLiveHeartLimit<State extends LiveHeartRuntimeState>(
     state: {
       ...state,
       heartLimit,
+      availablePositions: [
+        ...state.availablePositions,
+        ...Array.from(stageRemovalIndices, (index) => state.stageHearts[index]!.waitPosition),
+      ],
       stageHearts: state.stageHearts.filter((_, index) => !stageRemovalIndices.has(index)),
       hiddenHeartBatches,
     },
@@ -235,20 +238,24 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
     throw new Error('Live Heart delta time is invalid');
   }
   const expiredBatches: number[] = [];
+  const released: LiveStageHeart[] = [];
   const stageHearts = state.stageHearts.flatMap((heart) => {
     if (heart.phase === 'collect') {
       if (collectionStarted) return [heart];
       const collectElapsedSeconds = Math.fround(
         Math.fround(heart.collectElapsedSeconds) + Math.fround(deltaTimeSeconds),
       );
-      return collectElapsedSeconds + Number.EPSILON >= heart.collectMoveDurationSeconds
-        ? []
-        : [{ ...heart, collectElapsedSeconds }];
+      if (collectElapsedSeconds + Number.EPSILON >= heart.collectMoveDurationSeconds) {
+        released.push(heart);
+        return [];
+      }
+      return [{ ...heart, collectElapsedSeconds }];
     }
     const lifeTimeSeconds = Math.fround(
       Math.fround(heart.lifeTimeSeconds) - Math.fround(deltaTimeSeconds),
     );
     if (heart.phase === 'flash' && lifeTimeSeconds < 0) {
+      released.push(heart);
       expiredBatches.push(1);
       return [];
     }
@@ -286,7 +293,14 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
   });
   const expiredCount = expiredBatches.reduce((sum, count) => sum + count, 0);
   return {
-    state: { ...state, stageHearts, hiddenHeartBatches },
+    state: {
+      ...state,
+      stageHearts,
+      hiddenHeartBatches,
+      availablePositions: released.length
+        ? [...state.availablePositions, ...released.map((heart) => heart.waitPosition)]
+        : state.availablePositions,
+    },
     lapsedCount: autoPlay ? 0 : expiredCount,
     lapsedBatches: autoPlay ? [] : expiredBatches,
     autoCollectCount: autoPlay ? expiredCount : 0,
@@ -313,13 +327,22 @@ export function collectLiveHeartRuntime<State extends LiveHeartRuntimeState>(
   return {
     state: {
       ...state,
-      stageHearts: collectingHearts.map((heart) => ({
-        ...heart,
-        phase: 'collect' as const,
-        collectElapsedSeconds: 0,
-        collectMoveDurationSeconds: Math.fround(randomValue(randomRange, 0.9, 1.1)),
-        collectJumpHeight: Math.fround(randomValue(randomRange, 0.5, 1)),
-      })),
+      availablePositions: [
+        ...state.availablePositions,
+        ...state.stageHearts
+          .filter((heart) => heart.showState !== 'show')
+          .map((heart) => heart.waitPosition),
+      ],
+      stageHearts: [
+        ...state.stageHearts.filter((heart) => heart.phase === 'collect'),
+        ...collectingHearts.map((heart) => ({
+          ...heart,
+          phase: 'collect' as const,
+          collectElapsedSeconds: 0,
+          collectMoveDurationSeconds: Math.fround(randomValue(randomRange, 0.9, 1.1)),
+          collectJumpHeight: Math.fround(randomValue(randomRange, 0.5, 1)),
+        })),
+      ],
       hiddenHeartBatches: [],
     },
     collectCount,

@@ -1,3 +1,4 @@
+import { initializeLiveHeartDisplay } from '../../src/runtime/live/heartDisplay.ts';
 import { expect, test } from 'vite-plus/test';
 import {
   advanceLiveHeartRuntime,
@@ -18,7 +19,7 @@ test('Music finish timeからbinary32演算順でHeart寿命を算出する', ()
   expect(createLiveHeartRuntimeState(139.259)).toMatchObject({
     heartLimit: 100,
     showLimit: 50,
-    throwLimit: 100,
+    throwLimit: 50,
     showPercentage: 50,
     baseLifeTimeSeconds: 11.605,
   });
@@ -220,4 +221,20 @@ test('中央から左右への距離の二乗に応じて高さと奥行きを�
     expect(stageHearts[0]?.waitPosition).toEqual(target);
     expect(stageHearts[0]?.spawnStartPosition).toEqual({ ...target, y: target.y - 1 });
   }
+});
+
+test('表示率の上限を超えたハートを非表示にし、回収完了順に位置を再利用する', () => {
+  let x = -5;
+  const draw = (low: number, high: number) => (low === -5.5 ? x++ / 10 : midpointRandom(low, high));
+  const initial = initializeLiveHeartDisplay(createLiveHeartRuntimeState(120), 10, draw);
+  const first = spawnLiveBeatHearts({ ...initial, heartLimit: 200 }, 120, draw).state;
+  expect(first.stageHearts).toHaveLength(10);
+  expect(first.hiddenHeartBatches[0]?.count).toBe(110);
+  const collected = collectLiveHeartRuntime(first, draw).state;
+  const second = spawnLiveBeatHearts(collected, 1, draw).state;
+  expect(second.stageHearts.at(-1)?.waitPosition.x).toBe(0.5);
+  const after = advanceLiveHeartRuntime(second, 1.1, false).state;
+  const third = spawnLiveBeatHearts(after, 1, draw).state;
+  expect(third.stageHearts.at(-1)?.waitPosition).toEqual(first.stageHearts[0]?.waitPosition);
+  expect(x).toBe(6);
 });
