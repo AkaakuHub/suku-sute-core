@@ -238,3 +238,15 @@ test('表示率の上限を超えたハートを非表示にし、回収完了�
   expect(third.stageHearts.at(-1)?.waitPosition).toEqual(first.stageHearts[0]?.waitPosition);
   expect(x).toBe(6);
 });
+
+test('フェード終了時は表示位置だけを返し、回収時に二重に返さない', () => {
+  const initial = { ...createLiveHeartRuntimeState(120), showLimit: 1, showPercentage: 100 };
+  const first = spawnLiveBeatHearts(initial, 2, midpointRandom).state;
+  const faded = advanceLiveHeartRuntime(first, 0.71, false).state;
+  expect(liveHeartCount(faded)).toBe(2);
+  expect(faded.availablePositions).toHaveLength(1);
+  const collected = collectLiveHeartRuntime(faded, midpointRandom);
+  expect(collected.collectCount).toBe(2);
+  expect(collected.animationHeartCount).toBe(1);
+  expect(collected.state.availablePositions).toHaveLength(1);
+});

@@ -48,6 +48,7 @@ export function projectLiveHeartPresentations(
   collectionRank: number | null,
 ): readonly LiveHeartPresentation[] {
   return hearts.flatMap((heart) => {
+    if (heart.showState === 'hidden') return [];
     const rank = heart.phase === 'collect' ? collectionRank : currentRank;
     if (rank !== 0 && rank !== 1 && rank !== 2 && rank !== 3 && rank !== 4)
       throw new Error('Live Heart rank is invalid');

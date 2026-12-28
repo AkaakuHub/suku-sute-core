@@ -44,7 +44,7 @@ export function validateState(state: LiveHeartRuntimeState): void {
         heart.collectJumpHeight < 0.5 ||
         heart.collectJumpHeight > 1 ||
         !['throw', 'wait', 'flash', 'collect'].includes(heart.phase) ||
-        !['show', 'hide-after-throw'].includes(heart.showState),
+        !['show', 'hide-after-throw', 'hidden'].includes(heart.showState),
     ) ||
     state.hiddenHeartBatches.some(
       (batch) =>

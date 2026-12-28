@@ -218,7 +218,9 @@ export function changeLiveHeartLimit<State extends LiveHeartRuntimeState>(
       heartLimit,
       availablePositions: [
         ...state.availablePositions,
-        ...Array.from(stageRemovalIndices, (index) => state.stageHearts[index]!.waitPosition),
+        ...state.stageHearts
+          .filter((heart, index) => stageRemovalIndices.has(index) && heart.showState !== 'hidden')
+          .map((heart) => heart.waitPosition),
       ],
       stageHearts: state.stageHearts.filter((_, index) => !stageRemovalIndices.has(index)),
       hiddenHeartBatches,
@@ -255,19 +257,25 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
       Math.fround(heart.lifeTimeSeconds) - Math.fround(deltaTimeSeconds),
     );
     if (heart.phase === 'flash' && lifeTimeSeconds < 0) {
-      released.push(heart);
+      if (heart.showState !== 'hidden') released.push(heart);
       expiredBatches.push(1);
       return [];
     }
     const spawnElapsedSeconds = Math.fround(
       Math.fround(heart.spawnElapsedSeconds) + Math.fround(deltaTimeSeconds),
     );
+    const fadeComplete =
+      heart.showState === 'hide-after-throw' &&
+      Math.fround(spawnElapsedSeconds - (heart.fadeStartedAt ?? heart.spawnDurationSeconds)) >=
+        Math.fround(0.2);
+    if (fadeComplete) released.push(heart);
     const entersFlash = heart.phase !== 'flash' && lifeTimeSeconds < flashThresholdSeconds;
     return [
       {
         ...heart,
         lifeTimeSeconds,
         spawnElapsedSeconds,
+        showState: fadeComplete ? ('hidden' as const) : heart.showState,
         phase: entersFlash
           ? ('flash' as const)
           : heart.phase === 'throw' && spawnElapsedSeconds >= heart.spawnDurationSeconds
@@ -330,7 +338,7 @@ export function collectLiveHeartRuntime<State extends LiveHeartRuntimeState>(
       availablePositions: [
         ...state.availablePositions,
         ...state.stageHearts
-          .filter((heart) => heart.showState !== 'show')
+          .filter((heart) => heart.showState === 'hide-after-throw')
           .map((heart) => heart.waitPosition),
       ],
       stageHearts: [
