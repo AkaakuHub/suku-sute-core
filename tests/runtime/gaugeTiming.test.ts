@@ -1,6 +1,7 @@
 import { expect, test } from 'vite-plus/test';
+import { resolveLiveApIncreaseIntervalSeconds } from '../../src/runtime/skills/apIncreaseSpeed.ts';
 import {
-  calculateLiveApIncreaseIntervalSeconds,
+  calculateLiveBaseApIntervalSeconds,
   calculateLiveBaseGaugeIntervalSeconds,
   calculateLiveMentalDownRecovery,
   calculateLiveShortMemberCount,
@@ -15,9 +16,25 @@ test('Live共通interval処理はfloat32の小数部をruntimeと同じ閾値で
 });
 
 test('Live AP intervalは欠員数による上限95%の倍率を適用する', () => {
-  expect(calculateLiveApIncreaseIntervalSeconds(914, 0)).toBeCloseTo(0.914);
-  expect(calculateLiveApIncreaseIntervalSeconds(914, 3)).toBeCloseTo(1.306);
-  expect(calculateLiveApIncreaseIntervalSeconds(914, 33)).toBeCloseTo(18.281);
+  expect(
+    resolveLiveApIncreaseIntervalSeconds(calculateLiveBaseApIntervalSeconds(914, 0), []),
+  ).toBeCloseTo(0.914);
+  expect(
+    resolveLiveApIncreaseIntervalSeconds(calculateLiveBaseApIntervalSeconds(914, 3), []),
+  ).toBeCloseTo(1.306);
+  expect(
+    resolveLiveApIncreaseIntervalSeconds(calculateLiveBaseApIntervalSeconds(914, 33), []),
+  ).toBeCloseTo(18.281);
+});
+
+test('欠員補正後のAP回復間隔は速度変更を適用してからミリ秒単位に丸める', () => {
+  const base = calculateLiveBaseApIntervalSeconds(1160, 4);
+  expect(resolveLiveApIncreaseIntervalSeconds(base, [])).toBe(Math.fround(1.934));
+  expect(
+    resolveLiveApIncreaseIntervalSeconds(base, [
+      { calculation: { kind: 'multiply', factor: 0.8 } },
+    ]),
+  ).toBe(Math.fround(1.547));
 });
 
 test('Live AP欠員数はdeckの最大カード数と登録済みカード数から算出する', () => {

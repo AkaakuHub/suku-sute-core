@@ -1,4 +1,4 @@
-export function calculateLiveApIncreaseIntervalSeconds(
+export function calculateLiveBaseApIntervalSeconds(
   apIncrementMilliseconds: number,
   shortMemberCount: number,
 ): number {
@@ -14,9 +14,7 @@ export function calculateLiveApIncreaseIntervalSeconds(
     shortMemberCount === 0
       ? 1
       : Math.fround(Math.fround(1) / Math.fround(Math.fround(1) - cardRatio));
-  return roundLiveGaugeIntervalSeconds(
-    Math.fround(Math.fround(apIncrementMilliseconds) * multiplier),
-  );
+  return (Math.fround(apIncrementMilliseconds) * multiplier) / 1_000;
 }
 
 export function calculateLiveShortMemberCount(
