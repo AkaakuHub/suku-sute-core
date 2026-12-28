@@ -90,6 +90,7 @@ test('メンタルダウン開始時だけボルテージを3レベル下げ、�
     );
     expect(down.state.mental.mentalDown).toBe(true);
     expect(down.state.voltage.currentVoltage).toBe(expected);
+    expect(down.state.voltage.timerSeconds).toBe(0);
     expect(down.voltage.gaugeDisplayValue).toBe(expected);
     const during = advanceLiveAutomaticGaugeRuntime(down.state, 0.1, settings, defaultControl);
     expect(during.state.voltage.currentVoltage).toBe(expected);

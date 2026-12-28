@@ -135,7 +135,7 @@ export function advanceLiveAutomaticGaugeRuntime(
         input.maximumVoltageLevel,
       ),
     );
-    voltage = { state: { ...voltage.state, currentVoltage }, gaugeDisplayValue: currentVoltage };
+    voltage = { state: { currentVoltage, timerSeconds: 0 }, gaugeDisplayValue: currentVoltage };
   }
   return {
     state: {

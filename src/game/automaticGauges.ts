@@ -121,10 +121,13 @@ export function advanceAutomaticGauges(
     mental: mental.state,
   };
   if (state.mental.mentalDown || !result.mental.mentalDown) return result;
+  if (result.gaugeInfinities.some((effect) => effect.gauge === 'voltage' && !effect.suspended))
+    return registerMentalDownMission(result);
   const reduced = voltageAfterMentalDown(
     voltageThresholds,
     result.voltage.currentVoltage,
     result.maximumVoltageLevel,
   );
-  return registerMentalDownMission(setVoltageValue(result, reduced, applyEffect));
+  const reset = { ...result, voltage: { ...result.voltage, timerSeconds: 0 } };
+  return registerMentalDownMission(setVoltageValue(reset, reduced, applyEffect));
 }
