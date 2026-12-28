@@ -12,6 +12,7 @@ const heart = (overrides: Partial<LiveStageHeart> = {}): LiveStageHeart => ({
   showState: 'show',
   spawnElapsedSeconds: 0,
   spawnDurationSeconds: 0.5,
+  waitDurationSeconds: 20,
   throwJumpHeight: 0,
   fadeStartedAt: null,
   spawnStartPosition: { x: 1, y: -1, z: -15 },
@@ -35,7 +36,7 @@ test('公式設定範囲でHeart event順の先頭から描画数だけを制限
   expect(() => resolveLiveHeartDrawCount(100, 55)).toThrow('Live Heart show limit is invalid');
 });
 
-test('Throw中はOutExpoで待機位置へ移動して0.5秒で表示する', () => {
+test('通常ハートは移動後にフェードインする', () => {
   const [presentation] = projectLiveHeartPresentations(
     [heart({ spawnElapsedSeconds: 0.25 })],
     2,
@@ -45,7 +46,10 @@ test('Throw中はOutExpoで待機位置へ移動して0.5秒で表示する', ()
   expect(presentation?.rank).toBe(2);
   expect(presentation?.position.x).toBe(1);
   expect(presentation?.position.y).toBeCloseTo(-0.03125);
-  expect(presentation?.alpha).toBe(0.5);
+  expect(presentation?.alpha).toBe(0);
+  const [fade] = projectLiveHeartPresentations([heart({ spawnElapsedSeconds: 0.75 })], 2, null);
+  expect(fade?.alpha).toBe(0.75);
+  expect(fade?.position.y).toBe(0);
 });
 
 test('Wait中は毎秒0.2の速度で落下する', () => {
@@ -59,7 +63,8 @@ test('Wait中は毎秒0.2の速度で落下する', () => {
     0,
     null,
   );
-  expect(presentation?.position).toEqual({ x: 1, y: -0.4, z: -15 });
+  expect(presentation?.position.y).toBeCloseTo(-0.3);
+  expect(presentation?.scale).toBeCloseTo(0.9);
   expect(presentation?.alpha).toBe(1);
 });
 
@@ -69,7 +74,7 @@ test('HideAfterThrowはThrow後0.2秒で消えてFlashは0.2秒ごとに明滅�
       heart({
         phase: 'wait',
         showState: 'hide-after-throw',
-        spawnElapsedSeconds: 0.6,
+        spawnElapsedSeconds: 1.1,
       }),
     ],
     0,
@@ -82,7 +87,7 @@ test('HideAfterThrowはThrow後0.2秒で消えてFlashは0.2秒ごとに明滅�
         heart({
           phase: 'wait',
           showState: 'hide-after-throw',
-          spawnElapsedSeconds: 0.7,
+          spawnElapsedSeconds: 1.2,
         }),
       ],
       0,

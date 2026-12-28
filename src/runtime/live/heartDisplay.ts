@@ -42,3 +42,18 @@ export function startCollection(
     collectJumpHeight,
   };
 }
+
+export const heartFadeSeconds = 0.5;
+
+export function waitStartSeconds(heart: LiveStageHeart) {
+  return heart.spawnDurationSeconds + (heart.throwJumpHeight > 0 ? 0 : heartFadeSeconds);
+}
+
+export function waitingScale(seconds: number, duration: number) {
+  if (duration <= 0) return 1;
+  const flashes = Math.trunc(Math.fround(2 * duration));
+  const cycle = (Math.min(seconds / duration, 1) * flashes) % 2;
+  const t = Math.min(cycle, 2 - cycle);
+  const weight = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
+  return 1 + (Math.fround(0.9) - 1) * weight;
+}

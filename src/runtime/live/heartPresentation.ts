@@ -1,3 +1,4 @@
+import { heartFadeSeconds, waitStartSeconds, waitingScale } from './heartDisplay.ts';
 import type { LiveHeartPosition, LiveStageHeart } from './heartTypes.ts';
 
 export type LiveHeartPresentation = Readonly<{
@@ -19,7 +20,6 @@ export const liveHeartShowLimitSettings = {
 } as const;
 
 const waitFallSpeed = -0.2;
-const spawnAlphaDurationSeconds = 0.5;
 const hideAfterThrowDurationSeconds = 0.2;
 const flashHalfCycleSeconds = 0.2;
 
@@ -53,10 +53,10 @@ export function projectLiveHeartPresentations(
     if (rank !== 0 && rank !== 1 && rank !== 2 && rank !== 3 && rank !== 4)
       throw new Error('Live Heart rank is invalid');
     const spawnProgress = Math.min(heart.spawnElapsedSeconds / heart.spawnDurationSeconds, 1);
-    const waitElapsedSeconds = Math.max(heart.spawnElapsedSeconds - heart.spawnDurationSeconds, 0);
+    const waitElapsedSeconds = Math.max(heart.spawnElapsedSeconds - waitStartSeconds(heart), 0);
     const fadeElapsed = Math.max(
       0,
-      heart.spawnElapsedSeconds - (heart.fadeStartedAt ?? heart.spawnDurationSeconds),
+      heart.spawnElapsedSeconds - (heart.fadeStartedAt ?? waitStartSeconds(heart)),
     );
     if (
       heart.showState === 'hide-after-throw' &&
@@ -85,7 +85,8 @@ export function projectLiveHeartPresentations(
         heart.throwJumpHeight * outQuad(jumpProgress) +
         waitFallSpeed * waitElapsedSeconds,
     };
-    const spawnAlpha = Math.min(heart.spawnElapsedSeconds / spawnAlphaDurationSeconds, 1);
+    const fadeTime = heart.spawnElapsedSeconds - (thrown ? 0 : heart.spawnDurationSeconds);
+    const spawnAlpha = outQuad(Math.min(Math.max(fadeTime / heartFadeSeconds, 0), 1));
     const hideAlpha =
       heart.showState === 'hide-after-throw' ? 1 - fadeElapsed / hideAfterThrowDurationSeconds : 1;
     const flashCycle = (heart.flashElapsedSeconds / flashHalfCycleSeconds) % 2;
@@ -96,11 +97,11 @@ export function projectLiveHeartPresentations(
       {
         rank,
         position,
-        scale: thrown ? 3 - 2 * easedSpawnProgress : 1,
-        alpha: Math.max(
-          Math.min(thrown ? outQuad(spawnAlpha) : spawnAlpha, hideAlpha, flashAlpha, 1),
-          0,
-        ),
+        scale:
+          thrown && spawnProgress < 1
+            ? 3 - 2 * easedSpawnProgress
+            : waitingScale(waitElapsedSeconds, heart.waitDurationSeconds),
+        alpha: Math.max(Math.min(spawnAlpha, hideAlpha, flashAlpha, 1), 0),
         collectionProgress: collectProgress.position,
         collectionVerticalProgress: outQuad(collectProgress.position),
         collectionScale: collectProgress.scale,

@@ -209,7 +209,9 @@ test('Heartごとに保存済み範囲から出現位置と移動時間を生成
 
   const waiting = advanceLiveHeartRuntime(spawned.state, 0.55, false);
   expect(waiting.state.stageHearts[0]?.spawnElapsedSeconds).toBeCloseTo(0.55);
-  expect(waiting.state.stageHearts[0]?.phase).toBe('wait');
+  expect(advanceLiveHeartRuntime(waiting.state, 0.51, false).state.stageHearts[0]?.phase).toBe(
+    'wait',
+  );
 });
 
 test('中央から左右への距離の二乗に応じて高さと奥行きを変える', () => {
@@ -235,14 +237,14 @@ test('表示率の上限を超えたハートを非表示にし、回収完了�
   expect(second.stageHearts.at(-1)?.waitPosition.x).toBe(0.5);
   const after = advanceLiveHeartRuntime(second, 1.1, false).state;
   const third = spawnLiveBeatHearts(after, 1, draw).state;
-  expect(third.stageHearts.at(-1)?.waitPosition).toEqual(first.stageHearts[0]?.waitPosition);
+  expect(third.stageHearts.at(-1)?.waitPosition).toEqual(first.stageHearts.at(-1)?.waitPosition);
   expect(x).toBe(6);
 });
 
 test('フェード終了時は表示位置だけを返し、回収時に二重に返さない', () => {
   const initial = { ...createLiveHeartRuntimeState(120), showLimit: 1, showPercentage: 100 };
   const first = spawnLiveBeatHearts(initial, 2, midpointRandom).state;
-  const faded = advanceLiveHeartRuntime(first, 0.71, false).state;
+  const faded = advanceLiveHeartRuntime(first, 1.21, false).state;
   expect(liveHeartCount(faded)).toBe(2);
   expect(faded.availablePositions).toHaveLength(1);
   const collected = collectLiveHeartRuntime(faded, midpointRandom);
@@ -265,4 +267,14 @@ test('回収の時間、高さ、効果音の順で1個ずつ抽選する', () =
   ];
   expect(draws).toEqual([...one, ...one]);
   expect(collected.soundDelays).toEqual([Math.fround(0.85), Math.fround(0.85)]);
+});
+
+test('譜面で出たフレームには寿命だけを減らし、回収は末尾のハートから始める', () => {
+  const first = spawnLiveBeatHearts(createLiveHeartRuntimeState(120), 2, midpointRandom).state;
+  const second = spawnLiveBeatHearts(first, 2, midpointRandom).state;
+  const frame = advanceLiveHeartRuntime(second, 0.25, false, false, 1).state;
+  expect(frame.stageHearts.map((h) => h.spawnElapsedSeconds)).toEqual([0.25, 0]);
+  expect(frame.stageHearts.map((h) => h.lifeTimeSeconds)).toEqual([9.75, 9.75]);
+  const collected = collectLiveHeartRuntime(frame, midpointRandom);
+  expect(collected.state.stageHearts.map((h) => h.spawnElapsedSeconds)).toEqual([0, 0.25]);
 });

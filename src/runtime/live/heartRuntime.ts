@@ -1,4 +1,4 @@
-import { drawHeartPosition, startCollection } from './heartDisplay.ts';
+import { drawHeartPosition, startCollection, waitStartSeconds } from './heartDisplay.ts';
 import type { LiveHeartShowState } from './heartTypes.ts';
 import type { LiveHeartRandomRange } from './heartTypes.ts';
 import type { LiveStageHeart } from './heartTypes.ts';
@@ -136,6 +136,7 @@ function spawnHearts<State extends LiveHeartRuntimeState>(
         randomValue(randomRange, 0.9, 1.1) * (thrown ? Math.fround(0.8) : spawnDurationSeconds),
       ),
       fadeStartedAt: null,
+      waitDurationSeconds: Math.fround(2 * lifeTimeSeconds),
       throwJumpHeight: thrown ? randomValue(randomRange, 1, 3) : 0,
       spawnStartPosition,
       waitPosition,
@@ -153,7 +154,7 @@ function spawnHearts<State extends LiveHeartRuntimeState>(
         ...state.stageHearts.map((heart) =>
           heart.showState === 'hide-after-throw' &&
           heart.fadeStartedAt === null &&
-          heart.spawnElapsedSeconds < heart.spawnDurationSeconds
+          heart.spawnElapsedSeconds < waitStartSeconds(heart)
             ? { ...heart, fadeStartedAt: heart.spawnElapsedSeconds }
             : heart,
         ),
@@ -233,6 +234,7 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
   deltaTimeSeconds: number,
   autoPlay: boolean,
   collectionStarted = false,
+  newBeatHearts = 0,
 ): LiveHeartAdvanceResult<State> {
   validateState(state);
   if (!Number.isFinite(deltaTimeSeconds) || deltaTimeSeconds < 0) {
@@ -240,7 +242,7 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
   }
   const expiredBatches: number[] = [];
   const released: LiveStageHeart[] = [];
-  const stageHearts = state.stageHearts.flatMap((heart) => {
+  const stageHearts = state.stageHearts.flatMap((heart, index) => {
     if (heart.phase === 'collect') {
       if (collectionStarted) return [heart];
       const collectElapsedSeconds = Math.fround(
@@ -261,11 +263,12 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
       return [];
     }
     const spawnElapsedSeconds = Math.fround(
-      Math.fround(heart.spawnElapsedSeconds) + Math.fround(deltaTimeSeconds),
+      Math.fround(heart.spawnElapsedSeconds) +
+        (index >= state.stageHearts.length - newBeatHearts ? 0 : Math.fround(deltaTimeSeconds)),
     );
     const fadeComplete =
       heart.showState === 'hide-after-throw' &&
-      Math.fround(spawnElapsedSeconds - (heart.fadeStartedAt ?? heart.spawnDurationSeconds)) >=
+      Math.fround(spawnElapsedSeconds - (heart.fadeStartedAt ?? waitStartSeconds(heart))) >=
         Math.fround(0.2);
     if (fadeComplete) released.push(heart);
     const entersFlash = heart.phase !== 'flash' && lifeTimeSeconds < flashThresholdSeconds;
@@ -277,7 +280,7 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
         showState: fadeComplete ? ('hidden' as const) : heart.showState,
         phase: entersFlash
           ? ('flash' as const)
-          : heart.phase === 'throw' && spawnElapsedSeconds >= heart.spawnDurationSeconds
+          : heart.phase === 'throw' && spawnElapsedSeconds >= waitStartSeconds(heart)
             ? ('wait' as const)
             : heart.phase,
         flashElapsedSeconds:
@@ -332,7 +335,7 @@ export function collectLiveHeartRuntime<State extends LiveHeartRuntimeState>(
     (heart) => heart.phase !== 'collect' && heart.showState === 'show',
   );
   const soundDelays: number[] = [];
-  const animations = collectingHearts.map((heart) => {
+  const animations = collectingHearts.reverse().map((heart) => {
     const collectMoveDurationSeconds = randomValue(randomRange, 0.9, 1.1);
     const collectJumpHeight = randomValue(randomRange, 0.5, 1);
     soundDelays.push(Math.fround(collectMoveDurationSeconds * randomValue(randomRange, 0.7, 1)));
