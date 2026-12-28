@@ -14,6 +14,7 @@ import {
 
 export type LiveMoodValueBuff = Readonly<{
   effectId: string;
+  startTimeSeconds: number;
   calculation: 'add' | 'fixed';
   value: number;
   duration: LiveSkillEffectDuration;
@@ -74,6 +75,7 @@ export function activateLiveMoodValueBuff(
   const value = roundAwayFromZero(boostedValue);
   const active = {
     effectId: effect.id,
+    startTimeSeconds: input.currentTimeSeconds,
     calculation: calculationType === 3 ? 'fixed' : 'add',
     value,
     duration: createLiveSkillEffectDuration(

@@ -9,7 +9,15 @@ test('譜面、セクション、カードの順にムードを計算し、区�
   expect(
     resolveLiveMoodValue(
       80,
-      [{ effectId: '1', calculation: 'fixed', value: 10, duration: { kind: 'full-end' } }],
+      [
+        {
+          effectId: '1',
+          startTimeSeconds: 0,
+          calculation: 'fixed',
+          value: 10,
+          duration: { kind: 'full-end' },
+        },
+      ],
       25,
     ),
   ).toBe(10);
