@@ -34,7 +34,11 @@ test('公式設定範囲でHeart event順の先頭から描画数だけを制限
 });
 
 test('Throw中はOutExpoで待機位置へ移動して0.5秒で表示する', () => {
-  const [presentation] = projectLiveHeartPresentations([heart({ spawnElapsedSeconds: 0.25 })], 2);
+  const [presentation] = projectLiveHeartPresentations(
+    [heart({ spawnElapsedSeconds: 0.25 })],
+    2,
+    null,
+  );
   expect(presentation).toBeDefined();
   expect(presentation?.rank).toBe(2);
   expect(presentation?.position.x).toBe(1);
@@ -51,6 +55,7 @@ test('Wait中は毎秒0.2の速度で落下する', () => {
       }),
     ],
     0,
+    null,
   );
   expect(presentation?.position).toEqual({ x: 1, y: -0.4, z: -15 });
   expect(presentation?.alpha).toBe(1);
@@ -66,6 +71,7 @@ test('HideAfterThrowはThrow後0.2秒で消えてFlashは0.2秒ごとに明滅�
       }),
     ],
     0,
+    null,
   );
   expect(fading[0]?.alpha).toBeCloseTo(0.5);
   expect(
@@ -78,6 +84,7 @@ test('HideAfterThrowはThrow後0.2秒で消えてFlashは0.2秒ごとに明滅�
         }),
       ],
       0,
+      null,
     ),
   ).toEqual([]);
   expect(
@@ -90,6 +97,7 @@ test('HideAfterThrowはThrow後0.2秒で消えてFlashは0.2秒ごとに明滅�
         }),
       ],
       4,
+      null,
     )[0]?.alpha,
   ).toBe(0.5);
 });
@@ -104,7 +112,9 @@ test('Collectは収束中に1回跳躍し後半だけ0.5倍まで縮小する', 
       }),
     ],
     2,
+    4,
   );
+  expect(presentation?.rank).toBe(4);
   expect(presentation?.collectionProgress).toBe(0.75);
   expect(presentation?.collectionJumpHeight).toBeCloseTo(Math.SQRT1_2 * 0.75);
   expect(presentation?.collectionScale).toBe(1);

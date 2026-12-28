@@ -98,10 +98,10 @@ describe('きらめきの生成と移動', () => {
       10,
       random.range,
     );
-    const initial = projectLiveHeartPresentations(spawned.state.stageHearts, 0);
+    const initial = projectLiveHeartPresentations(spawned.state.stageHearts, 0, null);
     expect(initial[0]?.alpha).toBe(0);
     const advanced = advanceStarGatherHeartRuntime(spawned.state, 0.5, false);
-    const visible = projectLiveHeartPresentations(advanced.state.stageHearts, 0);
+    const visible = projectLiveHeartPresentations(advanced.state.stageHearts, 0, null);
     expect(visible[0]?.position.y).toBeGreaterThan(initial[0]?.position.y ?? 0);
     const collected = collectStarGatherHeartRuntime(advanced.state, random.range);
     expect(liveHeartCount(collected.state)).toBe(0);

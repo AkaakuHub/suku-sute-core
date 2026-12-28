@@ -43,12 +43,13 @@ export function resolveLiveHeartDrawCount(
 
 export function projectLiveHeartPresentations(
   hearts: readonly LiveStageHeart[],
-  rank: number,
+  currentRank: number,
+  collectionRank: number | null,
 ): readonly LiveHeartPresentation[] {
-  if (!Number.isSafeInteger(rank) || rank < 0 || rank > 4) {
-    throw new Error('Live Heart rank is invalid');
-  }
   return hearts.flatMap((heart) => {
+    const rank = heart.phase === 'collect' ? collectionRank : currentRank;
+    if (rank !== 0 && rank !== 1 && rank !== 2 && rank !== 3 && rank !== 4)
+      throw new Error('Live Heart rank is invalid');
     const spawnProgress = Math.min(heart.spawnElapsedSeconds / heart.spawnDurationSeconds, 1);
     const waitElapsedSeconds = Math.max(heart.spawnElapsedSeconds - heart.spawnDurationSeconds, 0);
     if (
@@ -79,7 +80,7 @@ export function projectLiveHeartPresentations(
     const collectProgress = collectionProgress(heart);
     return [
       {
-        rank: rank as 0 | 1 | 2 | 3 | 4,
+        rank,
         position,
         scale: 1,
         alpha: Math.max(Math.min(spawnAlpha, hideAlpha, flashAlpha, 1), 0),
