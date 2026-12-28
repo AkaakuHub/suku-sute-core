@@ -1,3 +1,5 @@
+import { calculateLiveSkillMoodCorrection } from './skillMood.ts';
+import type { LiveSkillEffectPower } from '../skills/skillEffectPower.ts';
 import { ceilToInt32 } from '../numeric.ts';
 
 export type LiveBeatHeartCard = Readonly<{
@@ -128,12 +130,16 @@ export function calculateLiveMoodFactor(moodValue: number, goodMood: 1 | 2 | 3):
   return Math.fround(1 + (goodMood === 2 ? value / 2 : value));
 }
 
+type BeatHeartActivation = Readonly<{
+  currentTimeSeconds: number;
+  currentMoodValue: number;
+  power: LiveSkillEffectPower;
+  applySkillBoost: (value: number) => number;
+}>;
+
 export function activateLiveBeatHeartBuffs(
   effects: readonly LiveBeatHeartSkillEffect[],
-  input: Readonly<{
-    currentTimeSeconds: number;
-    currentMoodValue: number;
-  }>,
+  input: BeatHeartActivation,
 ): readonly LiveBeatHeartBuff[] {
   if (
     !Number.isFinite(input.currentTimeSeconds) ||
@@ -241,7 +247,7 @@ function activateBeatPointBuff(
 
 function activateBeatHeartValueBuff(
   effect: LiveBeatHeartSkillEffect,
-  input: Readonly<{ currentTimeSeconds: number; currentMoodValue: number }>,
+  input: BeatHeartActivation,
 ): LiveBeatHeartBuff {
   const details = requireEffectDetails(effect, [
     'CHANGE_BEAT_HEART_VALUE_CALC_TYPE',
@@ -258,15 +264,20 @@ function activateBeatHeartValueBuff(
   if (calcType !== 1 && calcType !== 2 && calcType !== 3) {
     throw new Error('Live Beat Heart buff calculation type is invalid');
   }
+  const base = Math.fround(requiredDetailValue(details, 'CHANGE_BEAT_HEART_VALUE_NUM') / 10000);
+  const mood = calculateLiveSkillMoodCorrection(
+    bonusMood.targetMood,
+    input.currentMoodValue,
+    bonusMood.effectValue / 10000,
+  );
+  const powered = Math.fround(
+    Math.fround(Math.fround(base + mood) + input.power.addValue) * input.power.multiplyFactor,
+  );
   return {
     effectId: effect.id,
     target: 'beat-heart',
     type: calcType === 1 ? 0 : calcType === 2 ? 1 : 3,
-    value: calculateLiveSkillEffectValue(
-      requiredDetailValue(details, 'CHANGE_BEAT_HEART_VALUE_NUM'),
-      bonusMood,
-      input.currentMoodValue,
-    ),
+    value: powered > 0 ? Math.fround(ceilToInt32(input.applySkillBoost(powered))) : powered,
     duration: resolveBuffDuration(
       requiredDetailValue(details, 'CHANGE_BEAT_HEART_VALUE_DISPLAY_TIME_TYPE'),
       requiredDetailValue(details, 'CHANGE_BEAT_HEART_VALUE_DISPLAY_TIME'),

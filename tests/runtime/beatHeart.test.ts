@@ -1,5 +1,9 @@
 import { expect, test } from 'vite-plus/test';
-import { calculateLiveBeatHeart, liveMusicBeatPoint } from '../../src/runtime/live/beatHeart.ts';
+import {
+  activateLiveBeatHeartBuffs,
+  calculateLiveBeatHeart,
+  liveMusicBeatPoint,
+} from '../../src/runtime/live/beatHeart.ts';
 import { calculateLiveSkillHeartCreateCount } from '../../src/runtime/live/heartCreation.ts';
 
 test('Live Beat Heartはカードごとに切り上げて平均しbuffとratioを順番どおり適用する', () => {
@@ -101,4 +105,37 @@ test('楽曲のBP係数を単精度倍率へ変換してからハート数を切
       { applyBeatPointBuff: (value) => value, applyBeatHeartBuff: null },
     ).createCount,
   ).toBe(2);
+});
+
+test('ビートハート増加は正の値だけを強化して最後に切り上げる', () => {
+  const values: number[] = [];
+  const buffs = activateLiveBeatHeartBuffs(
+    [5000, -5000].map((num, i) => ({
+      id: String(i + 1),
+      actionType: 47,
+      details: Object.entries({
+        CHANGE_BEAT_HEART_VALUE_CALC_TYPE: 1,
+        CHANGE_BEAT_HEART_VALUE_NUM: num,
+        CHANGE_BEAT_HEART_VALUE_BONUS_MOOD: 0,
+        CHANGE_BEAT_HEART_VALUE_DISPLAY_TIME_TYPE: 2,
+        CHANGE_BEAT_HEART_VALUE_DISPLAY_TIME: 1,
+      }).map(([detailType, effectValue]) => ({
+        detailType,
+        effectValue,
+        targetMood: 0,
+        params: [],
+      })),
+    })),
+    {
+      currentTimeSeconds: 0,
+      currentMoodValue: 0,
+      power: { addValue: 0.25, multiplyFactor: 2, effectPower: 1 },
+      applySkillBoost(value) {
+        values.push(value);
+        return value * 1.5;
+      },
+    },
+  );
+  expect(values).toEqual([1.5]);
+  expect(buffs.map((b) => b.value)).toEqual([3, -0.5]);
 });
