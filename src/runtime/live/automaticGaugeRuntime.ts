@@ -1,6 +1,7 @@
 import {
   getLiveVoltageThreshold,
   validateLiveVoltageThresholds,
+  voltageAfterMentalDown,
   type LiveVoltageThreshold,
 } from './voltageThresholds.ts';
 import { advanceLiveApGauge, type LiveApGaugeFrame, type LiveApGaugeState } from './apGauge.ts';
@@ -92,7 +93,7 @@ export function advanceLiveAutomaticGaugeRuntime(
           },
           { setAp: control.setAp, addAp: control.addAp },
         );
-  const voltage = advanceLiveVoltageGauge(
+  let voltage = advanceLiveVoltageGauge(
     state.voltage,
     {
       deltaTimeSeconds,
@@ -126,6 +127,16 @@ export function advanceLiveAutomaticGaugeRuntime(
       subMentalOne: control.subMentalOne,
     },
   );
+  if (!state.mental.mentalDown && mental.state.mentalDown) {
+    const currentVoltage = control.setVoltage(
+      voltageAfterMentalDown(
+        input.voltageThresholds,
+        voltage.state.currentVoltage,
+        input.maximumVoltageLevel,
+      ),
+    );
+    voltage = { state: { ...voltage.state, currentVoltage }, gaugeDisplayValue: currentVoltage };
+  }
   return {
     state: {
       ap: ap.state,

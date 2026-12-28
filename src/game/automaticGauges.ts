@@ -1,5 +1,6 @@
 import { advanceLiveVoltageGauge } from '../runtime/live/voltageGauge.ts';
-import { voltageThreshold } from './live/voltageLevel.ts';
+import { voltageAfterMentalDown } from '../runtime/live/voltageThresholds.ts';
+import { voltageThreshold, voltageThresholds } from './live/voltageLevel.ts';
 import { setLiveApGaugeValue } from '../runtime/live/apGaugeChange.ts';
 import { calculateLiveMentalDownRecovery } from '../runtime/live/gaugeTiming.ts';
 import type { GameState } from './model.ts';
@@ -119,7 +120,11 @@ export function advanceAutomaticGauges(
     ...next,
     mental: mental.state,
   };
-  return !state.mental.mentalDown && result.mental.mentalDown
-    ? registerMentalDownMission(result)
-    : result;
+  if (state.mental.mentalDown || !result.mental.mentalDown) return result;
+  const reduced = voltageAfterMentalDown(
+    voltageThresholds,
+    result.voltage.currentVoltage,
+    result.maximumVoltageLevel,
+  );
+  return registerMentalDownMission(setVoltageValue(result, reduced, applyEffect));
 }

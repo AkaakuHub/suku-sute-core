@@ -66,6 +66,36 @@ test('Live自動gaugeはruntimeのAP、Voltage、Mental順でframe更新する',
   });
 });
 
+test('メンタルダウン開始時だけボルテージを3レベル下げ、最低レベルを1とする', () => {
+  const settings = {
+    ...input,
+    maximumVoltageLevel: 5,
+    voltageThresholds: [
+      ...input.voltageThresholds,
+      { voltageLevel: 4, requiredVoltagePoint: 91n },
+      { voltageLevel: 5, requiredVoltagePoint: 121n },
+    ],
+  };
+  for (const [points, expected] of [
+    [128n, 31n],
+    [36n, 1n],
+    [10n, 1n],
+  ] as const) {
+    const initial = createLiveAutomaticGaugeRuntimeState(settings);
+    const down = advanceLiveAutomaticGaugeRuntime(
+      { ...initial, voltage: { ...initial.voltage, currentVoltage: points } },
+      2.1,
+      settings,
+      defaultControl,
+    );
+    expect(down.state.mental.mentalDown).toBe(true);
+    expect(down.state.voltage.currentVoltage).toBe(expected);
+    expect(down.voltage.gaugeDisplayValue).toBe(expected);
+    const during = advanceLiveAutomaticGaugeRuntime(down.state, 0.1, settings, defaultControl);
+    expect(during.state.voltage.currentVoltage).toBe(expected);
+  }
+});
+
 test('Voltage停止要求中は自動増加値とtimerを更新しない', () => {
   const state = createLiveAutomaticGaugeRuntimeState(input);
   const frame = advanceLiveAutomaticGaugeRuntime(state, 2, input, {

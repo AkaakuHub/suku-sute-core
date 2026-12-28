@@ -31,6 +31,15 @@ export function getLiveVoltageThreshold(
   return thresholds[index]?.requiredVoltagePoint ?? 0n;
 }
 
+export function voltageAfterMentalDown(
+  thresholds: readonly LiveVoltageThreshold[],
+  currentVoltage: bigint,
+  maximumVoltageLevel: number,
+): bigint {
+  const { currentLevel } = projectLiveVoltageLevel(thresholds, currentVoltage, maximumVoltageLevel);
+  return getLiveVoltageThreshold(thresholds, Math.max(1, currentLevel - 3));
+}
+
 export function projectLiveVoltageLevel(
   thresholds: readonly LiveVoltageThreshold[],
   currentVoltage: bigint,
