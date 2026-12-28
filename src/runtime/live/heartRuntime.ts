@@ -191,6 +191,7 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
   state: State,
   deltaTimeSeconds: number,
   autoPlay: boolean,
+  collectionStarted = false,
 ): LiveHeartAdvanceResult<State> {
   validateState(state);
   if (!Number.isFinite(deltaTimeSeconds) || deltaTimeSeconds < 0) {
@@ -199,6 +200,7 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
   const expiredBatches: number[] = [];
   const stageHearts = state.stageHearts.flatMap((heart) => {
     if (heart.phase === 'collect') {
+      if (collectionStarted) return [heart];
       const collectElapsedSeconds = Math.fround(
         Math.fround(heart.collectElapsedSeconds) + Math.fround(deltaTimeSeconds),
       );

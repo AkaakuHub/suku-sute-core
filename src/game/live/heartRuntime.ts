@@ -15,11 +15,12 @@ export function advanceStarGatherHeartRuntime(
   state: StarGatherHeartRuntimeState,
   deltaTimeSeconds: number,
   autoPlay: boolean,
+  collectionStarted = false,
 ): LiveHeartAdvanceResult<StarGatherHeartRuntimeState> {
   validatePresentationState(state);
-  const advanced = advanceLiveHeartRuntime(state, deltaTimeSeconds, autoPlay);
+  const advanced = advanceLiveHeartRuntime(state, deltaTimeSeconds, autoPlay, collectionStarted);
   const collectionSoundDelays = state.collectionSoundDelays
-    .map((delay) => delay - deltaTimeSeconds)
+    .map((delay) => (collectionStarted ? delay : delay - deltaTimeSeconds))
     .filter((delay) => delay > Number.EPSILON);
   return {
     ...advanced,
