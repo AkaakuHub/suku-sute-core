@@ -126,14 +126,16 @@ test('skill自動は非reshuffle手札の最低APをlist順で選ぶ', () => {
       maxAp: 10,
     }),
   ).toBe(skills[2]);
-  expect(hasLiveTopPrioritySkillCandidate([{ ...skills[1] }])).toBe(false);
-  expect(() =>
-    selectLiveTopPrioritySkill([{ ...skills[1] }], {
-      currentAp: 10,
+  expect(hasLiveTopPrioritySkillCandidate([])).toBe(false);
+  const reshuffles = [{ ...skills[1], skillCostValue: 3 }, skills[1]];
+  expect(hasLiveTopPrioritySkillCandidate(reshuffles)).toBe(true);
+  expect(
+    selectLiveTopPrioritySkill(reshuffles, {
+      currentAp: 2,
       timerSeconds: 0,
       maxAp: 10,
     }),
-  ).toThrow('Live automatic skill candidate is empty');
+  ).toBe(skills[1]);
 });
 
 test('skill自動はコスト超過中でもゲージ満タン以外なら候補を維持する', () => {

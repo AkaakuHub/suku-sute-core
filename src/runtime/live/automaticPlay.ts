@@ -111,6 +111,9 @@ export function selectLiveTopPrioritySkill<Skill extends LiveAutomaticSkill>(
   ap: LiveApGaugeState,
 ): Skill {
   const candidacyCards = handCards.filter(isLiveTopPrioritySkillCandidate);
+  if (candidacyCards.length === 0) {
+    return selectLowestSkillCost(handCards);
+  }
   const selected = selectLowestSkillCost(candidacyCards);
   if (!selected.isSkillCostOver || ap.currentAp !== ap.maxAp) {
     return selected;
@@ -121,7 +124,7 @@ export function selectLiveTopPrioritySkill<Skill extends LiveAutomaticSkill>(
 export function hasLiveTopPrioritySkillCandidate(
   handCards: readonly LiveAutomaticSkill[],
 ): boolean {
-  return handCards.some(isLiveTopPrioritySkillCandidate);
+  return handCards.length > 0;
 }
 
 function isLiveTopPrioritySkillCandidate(skill: LiveAutomaticSkill): boolean {
