@@ -46,6 +46,7 @@ export function enqueueLiveCardSearchReset<
 }
 
 export type LiveDeckActionHandlers<State> = Readonly<{
+  onHandAnimation?: (state: State) => State;
   addHandCardCount?: (state: State, amount: number) => State;
   reshuffle?: Readonly<{
     activeHandCardInstanceIds: (state: State) => readonly LiveCardIdentifier[];
@@ -115,6 +116,11 @@ export function flushLiveDeckActions<State extends DeckActionState>(
         currentAction: action,
       },
     };
+    const startsAnimation =
+      !next.tokenCardDeck.isAllHandSkill &&
+      (action.type === 0 ||
+        action.type === 3 ||
+        (action.type === 2 && next.tokenCardDeck.resetCount !== 0));
     if (action.type === 0) {
       if (next.tokenCardDeck.isAllHandSkill)
         next = {
@@ -176,6 +182,7 @@ export function flushLiveDeckActions<State extends DeckActionState>(
       };
     } else next = resetLivePendingHandCardCount(next, resetHand);
     next = { ...next, deckActions: { ...next.deckActions, currentAction: null } };
+    if (startsAnimation && handlers.onHandAnimation) return handlers.onHandAnimation(next);
   }
   if (
     next.tokenCardDeck.isSwitchDeck ||

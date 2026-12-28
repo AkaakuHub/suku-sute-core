@@ -1,3 +1,4 @@
+import { notifyLiveHandCardCountAdd } from '../../src/runtime/cards/handCardCountAdd.ts';
 import { expect, test } from 'vite-plus/test';
 import { createLiveDeckBoardState } from '../../src/runtime/cards/deckBoardState.ts';
 import {
@@ -167,4 +168,27 @@ test('全手札使用の引き直し指定は後続7の補充回数を復元し�
   const completed = flushLiveDeckActions(drawn, unexpectedReset);
   expect(completed.deckBoard.deckOutCount).toBe(5);
   expect(completed.tokenCardDeck.isAllHandSkill).toBe(false);
+});
+
+test('引き直しと2回の手札追加は再配置ごとに別の更新で処理する', () => {
+  const queued = enqueueLiveReshuffle(setup(), action);
+  let animations = 0;
+  const step = (state: ReturnType<typeof setup>) =>
+    flushLiveDeckActions(state, unexpectedReset, {
+      reshuffle: {
+        activeHandCardInstanceIds: () => [1, 2],
+        draw: (current) => notifyLiveHandCardCountAdd(notifyLiveHandCardCountAdd(current, 2), 2),
+      },
+      addHandCardCount: (current) => current,
+      onHandAnimation: (current) => {
+        animations++;
+        return current;
+      },
+    });
+  const first = step(queued);
+  const second = step(first);
+  const third = step(second);
+  expect([first, second, third].map((s) => s.deckActions.queue.length)).toEqual([2, 1, 0]);
+  expect(animations).toBe(3);
+  expect(step(third)).toBe(third);
 });
