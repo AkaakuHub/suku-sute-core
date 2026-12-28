@@ -1,9 +1,16 @@
 import { applyLiveAllHandSkillReshuffle, type LiveReshuffleDeckAction } from './reshuffle.ts';
 import { resetLiveCardSearchParams } from './cardSearchState.ts';
 import type { LiveCardIdentity } from './cardIdentity.ts';
-import type { LiveCardIdentifier, LiveDeckBoardState } from './deckBoardState.ts';
+import {
+  updateLiveCardSkillUseAtBoardState,
+  type LiveCardIdentifier,
+  type LiveDeckBoardState,
+} from './deckBoardState.ts';
 import type { LiveTokenCardDeckState } from './tokenCardDeck.ts';
-import { markLiveCardReshuffleActivated } from './cardSkillActivatedFlags.ts';
+import {
+  liveCardSkillActivatedFlags,
+  markLiveCardReshuffleActivated,
+} from './cardSkillActivatedFlags.ts';
 import { addLiveHandCardTargetCount } from './handCardTarget.ts';
 import {
   resetLivePendingHandCardCount,
@@ -13,6 +20,7 @@ import {
 export type LiveDeckAction = Readonly<
   | { type: 0 | 1; param1: number }
   | ({ type: 3 } & LiveReshuffleDeckAction<LiveCardIdentifier | null>)
+  | { type: 4; cardInstanceId: LiveCardIdentifier }
   | { type: 2 | 5 | 6 | 8 }
   | {
       type: 7;
@@ -34,6 +42,27 @@ type DeckActionState = Readonly<{
 
 export function createLiveDeckActionQueueState(): LiveDeckActionQueueState {
   return { queue: [], currentAction: null };
+}
+
+// ActiveSkillは自身の手札交換・枚数変更に限り、使用後の移動をデッキ操作4に予約する。
+export function finishLiveSkillDraw<State extends DeckActionState>(
+  state: State,
+  cardInstanceId: LiveCardIdentifier,
+): State {
+  const flags = liveCardSkillActivatedFlags(state.deckBoard, cardInstanceId);
+  if (!flags.skillReshuffleActivated && !flags.skillChangeHandCardCountActivated) {
+    return {
+      ...state,
+      deckBoard: updateLiveCardSkillUseAtBoardState(state.deckBoard, cardInstanceId),
+    };
+  }
+  return {
+    ...state,
+    deckActions: {
+      ...state.deckActions,
+      queue: [...state.deckActions.queue, { type: 4, cardInstanceId }],
+    },
+  };
 }
 
 export function enqueueLiveCardSearchReset<
@@ -157,6 +186,11 @@ export function flushLiveDeckActions<State extends DeckActionState>(
         if (!action.countDeckOut)
           next = { ...next, deckBoard: { ...next.deckBoard, deckOutCount } };
       }
+    } else if (action.type === 4) {
+      next = {
+        ...next,
+        deckBoard: updateLiveCardSkillUseAtBoardState(next.deckBoard, action.cardInstanceId),
+      };
     } else if (action.type === 6) {
       const afterDeckReload = handlers.afterDeckReload;
       if (!afterDeckReload) throw new Error('Live deck reload handler is absent');

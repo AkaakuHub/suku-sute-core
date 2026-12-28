@@ -2,9 +2,13 @@ import { expect, test } from 'vite-plus/test';
 import {
   createLiveDeckBoardState,
   liveBoardState,
+  moveLiveHandCardToExtra,
+  setLiveCardSkillUseAtBoardState,
 } from '../../../src/runtime/cards/deckBoardState.ts';
 import {
   createLiveDeckActionQueueState,
+  enqueueLiveReshuffle,
+  finishLiveSkillDraw,
   flushLiveDeckActions,
 } from '../../../src/runtime/cards/deckActionQueue.ts';
 import {
@@ -158,4 +162,34 @@ test('実行中の通知は末尾へ予約し、再入したflushでは処理し
   });
   expect(result.requests).toEqual([6, 4]);
   expect(result.deckActions).toEqual(createLiveDeckActionQueueState());
+});
+
+test('他のカードが起こした手札交換では使用カードを山札に戻してから抽選する', () => {
+  const state = runtime();
+  const used = setLiveCardSkillUseAtBoardState(
+    moveLiveHandCardToExtra(state.deckBoard, 1),
+    1,
+    liveBoardState.deck,
+  );
+  for (const source of [1, 2]) {
+    const queued = enqueueLiveReshuffle(
+      { ...state, deckBoard: used },
+      {
+        cardInstanceId: source,
+        countDeckOut: true,
+        effect: { recoveryType: 'no-recovery', stashType: 'graveyard' },
+        usedSkill: null,
+      },
+    );
+    const started = finishLiveSkillDraw(queued, 1);
+    const paused = flushLiveDeckActions(started, (s) => s, {
+      reshuffle: { activeHandCardInstanceIds: () => [], draw: (s) => s },
+      onHandAnimation: (s) => s,
+    });
+    expect(paused.deckBoard.cards[0]?.boardState).toBe(
+      source === 1 ? liveBoardState.extra : liveBoardState.deck,
+    );
+    const completed = flushLiveDeckActions(paused, (s) => s);
+    expect(completed.deckBoard.cards[0]?.boardState).toBe(liveBoardState.deck);
+  }
 });
