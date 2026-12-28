@@ -54,6 +54,7 @@ export type LiveHeartCollectResult<State extends LiveHeartRuntimeState = LiveHea
     state: State;
     collectCount: number;
     animationHeartCount: number;
+    soundDelays: readonly number[];
   }>;
 
 export type LiveHeartLimitChangeResult<

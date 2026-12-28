@@ -1,4 +1,4 @@
-import type { LiveHeartRandomRange, LiveHeartRuntimeState } from './heartTypes.ts';
+import type { LiveHeartRandomRange, LiveHeartRuntimeState, LiveStageHeart } from './heartTypes.ts';
 import { randomValue } from './heartState.ts';
 
 export function drawHeartPosition(randomRange: LiveHeartRandomRange) {
@@ -26,5 +26,19 @@ export function initializeLiveHeartDisplay<State extends LiveHeartRuntimeState>(
     availablePositions: Array.from({ length: showPercentage }, () =>
       drawHeartPosition(randomRange),
     ),
+  };
+}
+
+export function startCollection(
+  heart: LiveStageHeart,
+  collectMoveDurationSeconds: number,
+  collectJumpHeight: number,
+): LiveStageHeart {
+  return {
+    ...heart,
+    phase: 'collect',
+    collectElapsedSeconds: 0,
+    collectMoveDurationSeconds,
+    collectJumpHeight,
   };
 }

@@ -250,3 +250,19 @@ test('フェード終了時は表示位置だけを返し、回収時に二重�
   expect(collected.animationHeartCount).toBe(1);
   expect(collected.state.availablePositions).toHaveLength(1);
 });
+
+test('回収の時間、高さ、効果音の順で1個ずつ抽選する', () => {
+  const first = spawnLiveBeatHearts(createLiveHeartRuntimeState(120), 4, midpointRandom).state;
+  const draws: number[][] = [];
+  const collected = collectLiveHeartRuntime(first, (min, max) => {
+    draws.push([min, max]);
+    return midpointRandom(min, max);
+  });
+  const one = [
+    [0.9, 1.1],
+    [0.5, 1],
+    [0.7, 1],
+  ];
+  expect(draws).toEqual([...one, ...one]);
+  expect(collected.soundDelays).toEqual([Math.fround(0.85), Math.fround(0.85)]);
+});

@@ -8,7 +8,6 @@ import {
   advanceLiveHeartRuntime,
   collectLiveHeartRuntime,
 } from '../../runtime/live/heartRuntime.ts';
-import { randomValue } from '../../runtime/live/heartState.ts';
 import { validatePresentationState } from './heartState.ts';
 
 export function advanceStarGatherHeartRuntime(
@@ -45,12 +44,7 @@ export function collectStarGatherHeartRuntime(
     ...collected,
     state: {
       ...collected.state,
-      collectionSoundDelays: [
-        ...state.collectionSoundDelays,
-        ...collected.state.stageHearts
-          .slice(collected.state.stageHearts.length - collected.animationHeartCount)
-          .map((heart) => heart.collectMoveDurationSeconds * randomValue(randomRange, 0.7, 1)),
-      ],
+      collectionSoundDelays: [...state.collectionSoundDelays, ...collected.soundDelays],
     },
   };
 }

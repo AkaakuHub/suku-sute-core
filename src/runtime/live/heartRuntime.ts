@@ -1,4 +1,4 @@
-import { drawHeartPosition } from './heartDisplay.ts';
+import { drawHeartPosition, startCollection } from './heartDisplay.ts';
 import type { LiveHeartShowState } from './heartTypes.ts';
 import type { LiveHeartRandomRange } from './heartTypes.ts';
 import type { LiveStageHeart } from './heartTypes.ts';
@@ -7,8 +7,7 @@ import type { LiveHeartSpawnResult } from './heartTypes.ts';
 import type { LiveHeartAdvanceResult } from './heartTypes.ts';
 import type { LiveHeartCollectResult } from './heartTypes.ts';
 import type { LiveHeartLimitChangeResult } from './heartTypes.ts';
-import { validateState } from './heartState.ts';
-import { randomValue } from './heartState.ts';
+import { validateState, randomValue } from './heartState.ts';
 
 const defaultHeartLimit = 100;
 const defaultShowLimit = 50;
@@ -332,6 +331,13 @@ export function collectLiveHeartRuntime<State extends LiveHeartRuntimeState>(
   const collectingHearts = state.stageHearts.filter(
     (heart) => heart.phase !== 'collect' && heart.showState === 'show',
   );
+  const soundDelays: number[] = [];
+  const animations = collectingHearts.map((heart) => {
+    const collectMoveDurationSeconds = randomValue(randomRange, 0.9, 1.1);
+    const collectJumpHeight = randomValue(randomRange, 0.5, 1);
+    soundDelays.push(Math.fround(collectMoveDurationSeconds * randomValue(randomRange, 0.7, 1)));
+    return startCollection(heart, collectMoveDurationSeconds, collectJumpHeight);
+  });
   return {
     state: {
       ...state,
@@ -343,17 +349,12 @@ export function collectLiveHeartRuntime<State extends LiveHeartRuntimeState>(
       ],
       stageHearts: [
         ...state.stageHearts.filter((heart) => heart.phase === 'collect'),
-        ...collectingHearts.map((heart) => ({
-          ...heart,
-          phase: 'collect' as const,
-          collectElapsedSeconds: 0,
-          collectMoveDurationSeconds: Math.fround(randomValue(randomRange, 0.9, 1.1)),
-          collectJumpHeight: Math.fround(randomValue(randomRange, 0.5, 1)),
-        })),
+        ...animations,
       ],
       hiddenHeartBatches: [],
     },
     collectCount,
     animationHeartCount: collectingHearts.length,
+    soundDelays,
   };
 }
