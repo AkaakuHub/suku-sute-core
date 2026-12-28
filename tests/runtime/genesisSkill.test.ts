@@ -193,7 +193,7 @@ test('同じGenesis effectの再発動を独立した効果として曲末まで
   expect(advanced.finishedRollback).toBeNull();
 });
 
-test('ジェネシスは符号付き32ビットで加算し、負の結果を0に戻して次の増減に使う', () => {
+test('ジェネシスの加算は32ビットで折り返さず、次の増減を保存値から計算する', () => {
   const active = activateLiveGenesisEffect(createLiveGenesisState(), genesisEffect('1', 1), {
     currentAp: 0,
     currentMental: 100,
@@ -205,12 +205,13 @@ test('ジェネシスは符号付き32ビットで加算し、負の結果を0�
       .currentGauge;
   const max = 2_147_483_647n;
   expect(change(max - 1n, 1)).toBe(max);
-  expect(change(max - 1n, 4)).toBe(0n);
-  expect(change(max, 1)).toBe(0n);
-  expect(change(change(max, 1), 1)).toBe(1n);
-  expect(change(max, -4)).toBe(max - 2n);
+  expect(change(max - 1n, 4)).toBe(max + 1n);
+  expect(change(max, 1)).toBe(2_147_483_648n);
+  expect(change(change(max, 1), 1)).toBe(2_147_483_649n);
+  expect(change(max + 1n, -4)).toBe(max - 1n);
   expect(change(1n, -4)).toBe(0n);
   expect(change(change(0n, -1), 1)).toBe(1n);
+  expect(change(1n << 53n, 1)).toBe(9_007_199_254_740_993n);
 });
 
 test('ジェネシスの増加量自体も32ビットを超えられる', () => {
