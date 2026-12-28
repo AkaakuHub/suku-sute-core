@@ -174,7 +174,9 @@ test('Heart回収は表示中とhiddenを一括消費し表示中のanimation件
 
   const started = advanceLiveHeartRuntime(collected.state, 0.33, false, true);
   expect(started.state.stageHearts[0]?.collectElapsedSeconds).toBe(0);
+  expect(started.state.stageHearts[0]?.spawnElapsedSeconds).toBe(Math.fround(0.33));
   const during = advanceLiveHeartRuntime(started.state, 0.999, false);
+  expect(during.state.stageHearts[0]?.spawnElapsedSeconds).toBe(Math.fround(0.33));
   expect(during.state.stageHearts).toHaveLength(3);
   expect(during.lapsedCount).toBe(0);
   expect(during.autoCollectCount).toBe(0);

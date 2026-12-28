@@ -243,8 +243,12 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
   const expiredBatches: number[] = [];
   const released: LiveStageHeart[] = [];
   const stageHearts = state.stageHearts.flatMap((heart, index) => {
+    const spawnElapsedSeconds = Math.fround(
+      Math.fround(heart.spawnElapsedSeconds) +
+        (index >= state.stageHearts.length - newBeatHearts ? 0 : Math.fround(deltaTimeSeconds)),
+    );
     if (heart.phase === 'collect') {
-      if (collectionStarted) return [heart];
+      if (collectionStarted) return [{ ...heart, spawnElapsedSeconds }];
       const collectElapsedSeconds = Math.fround(
         Math.fround(heart.collectElapsedSeconds) + Math.fround(deltaTimeSeconds),
       );
@@ -262,10 +266,6 @@ export function advanceLiveHeartRuntime<State extends LiveHeartRuntimeState>(
       expiredBatches.push(1);
       return [];
     }
-    const spawnElapsedSeconds = Math.fround(
-      Math.fround(heart.spawnElapsedSeconds) +
-        (index >= state.stageHearts.length - newBeatHearts ? 0 : Math.fround(deltaTimeSeconds)),
-    );
     const fadeComplete =
       heart.showState === 'hide-after-throw' &&
       Math.fround(spawnElapsedSeconds - (heart.fadeStartedAt ?? waitStartSeconds(heart))) >=
