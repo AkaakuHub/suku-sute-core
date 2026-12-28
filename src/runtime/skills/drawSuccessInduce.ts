@@ -1,8 +1,5 @@
 import type { LiveConditionContext } from '../live/conditionContext.ts';
-import {
-  isLiveDrawSuccessConditionSatisfied,
-  type LiveDrawSuccessCondition,
-} from './drawSuccessCondition.ts';
+import { drawSuccessBranches, type LiveDrawSuccessCondition } from './drawSuccessCondition.ts';
 import type { LiveGenesisState } from './genesisSkill.ts';
 import type { LiveSkillEffect } from './skillTypes.ts';
 
@@ -66,14 +63,15 @@ export function createLiveDrawSuccessInduce(
   };
 }
 
-export function resolveLiveDrawSuccessInduceEffect(
+export function resolveLiveDrawSuccessInduceEffects(
   induce: LiveDrawSuccessInduce,
   input: LiveConditionContext,
   genesis: LiveGenesisState,
-): LiveSkillEffect | null {
-  return isLiveDrawSuccessConditionSatisfied(induce, input, genesis)
-    ? induce.trueEffect
-    : induce.falseEffect;
+): readonly LiveSkillEffect[] {
+  return drawSuccessBranches(induce, input, genesis).flatMap((condition) => {
+    const effect = condition ? induce.trueEffect : induce.falseEffect;
+    return effect ? [effect] : [];
+  });
 }
 
 export function liveDrawSuccessEmbeddedSkillEffectIds(

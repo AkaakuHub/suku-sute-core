@@ -3,7 +3,7 @@ import type { DrawSuccessInduceEffect } from '../drawSuccessInduceTypes.ts';
 import type { EffectApplier } from './induceSkillEffect.ts';
 import { deactivateInducedEffects, withDeactivationKey } from './effectInduce.ts';
 import { conditionContext } from '../conditions/gameContext.ts';
-import { isLiveDrawSuccessConditionSatisfied } from '../../runtime/skills/drawSuccessCondition.ts';
+import { drawSuccessBranches } from '../../runtime/skills/drawSuccessCondition.ts';
 
 export function activateDrawSuccessInduce(
   state: GameState,
@@ -14,12 +14,10 @@ export function activateDrawSuccessInduce(
   if (!card) return state;
   const handCardStats = state.handCardStats[card.cardInstanceId];
   if (!handCardStats) return state;
-  const condition = isLiveDrawSuccessConditionSatisfied(
-    effect,
-    conditionContext(state),
-    state.genesis,
+  const branches = drawSuccessBranches(effect, conditionContext(state), state.genesis);
+  const selected = branches.flatMap((condition) =>
+    condition ? effect.whenTrue : effect.whenFalse,
   );
-  const selected = condition ? effect.whenTrue : effect.whenFalse;
   if (selected.length === 0) return state;
   const branchType = int32(effect.branchType);
   const disabledType =

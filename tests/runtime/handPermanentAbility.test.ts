@@ -37,7 +37,7 @@ describe('HandPermanentAbility', () => {
     const entered = advanceLiveHandPermanentState([], [{ cardInstanceId: 10, effects }], [10], 1);
     expect(entered.activated.map((entry) => entry.effect.id)).toEqual(['18']);
     expect(entered.deactivated).toEqual([]);
-    expect(entered.state[0]?.activeEffectId).toBeNull();
+    expect(entered.state[0]?.activeEffectIds).toEqual([]);
 
     const left = advanceLiveHandPermanentState(
       entered.state,

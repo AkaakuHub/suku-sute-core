@@ -14,14 +14,23 @@ export type LiveDrawSuccessCondition = Readonly<{
   branchValue: bigint;
 }>;
 
-export function isLiveDrawSuccessConditionSatisfied(
+export function drawSuccessBranches(
   condition: LiveDrawSuccessCondition,
   input: LiveConditionContext,
   genesis: LiveGenesisState,
+): readonly boolean[] {
+  const type = Number(BigInt.asIntN(32, condition.branchType));
+  // SkillActivateのGenesis分岐は成立側の実行後に不成立側へ進む。
+  if (genesis.effects.length > 0 && (type === 2 || type === 5)) return [true, false];
+  return [satisfied(type, condition, input)];
+}
+
+function satisfied(
+  branchType: number,
+  condition: LiveDrawSuccessCondition,
+  input: LiveConditionContext,
 ): boolean {
-  const branchType = Number(BigInt.asIntN(32, condition.branchType));
   if (branchType === 1 || branchType === 3) return true;
-  if (genesis.effects.length > 0 && (branchType === 2 || branchType === 5)) return true;
   switch (branchType) {
     case 2:
       return (

@@ -6,35 +6,42 @@ import {
 import { describe, expect, test } from 'vite-plus/test';
 import {
   createLiveDrawSuccessInduce,
-  resolveLiveDrawSuccessInduceEffect,
+  resolveLiveDrawSuccessInduceEffects,
 } from '../../src/runtime/skills/drawSuccessInduce.ts';
 import type { LiveSkillEffect } from '../../src/runtime/skills/skillTypes.ts';
 
 describe('DrawSuccessInduce', () => {
-  test('Mental割合以下でtrue effectを選び、Genesis中は常にtrueを選ぶ', () => {
+  test('メンタル割合で発動する効果を選ぶ', () => {
     const effects = [root(2, 500_000), embedded('11'), embedded('12')];
     const induce = createLiveDrawSuccessInduce(effects[0]!, effects);
     expect(
-      resolveLiveDrawSuccessInduceEffect(
+      resolveLiveDrawSuccessInduceEffects(
         induce,
         input({ mental: { currentMental: 50, timerSeconds: 0, mentalDown: false } }),
         createLiveGenesisState(),
-      )?.id,
+      )[0]?.id,
     ).toBe('11');
     expect(
-      resolveLiveDrawSuccessInduceEffect(
+      resolveLiveDrawSuccessInduceEffects(
         induce,
         input({ mental: { currentMental: 60, timerSeconds: 0, mentalDown: false } }),
         createLiveGenesisState(),
-      )?.id,
+      )[0]?.id,
     ).toBe('12');
+  });
+  test.each([2, 5])('Genesis中の条件%dは成立側、不成立側の順に発動する', (type) => {
+    const effects = [root(type, 500_000), embedded('11'), embedded('12')];
+    const induce = createLiveDrawSuccessInduce(effects[0]!, effects);
+    expect(resolveLiveDrawSuccessInduceEffects(induce, input({}), activeGenesis())).toEqual(
+      effects.slice(1),
+    );
     expect(
-      resolveLiveDrawSuccessInduceEffect(
-        induce,
-        input({ mental: { currentMental: 90, timerSeconds: 0, mentalDown: false } }),
+      resolveLiveDrawSuccessInduceEffects(
+        { ...induce, trueEffect: null },
+        input({}),
         activeGenesis(),
-      )?.id,
-    ).toBe('11');
+      ),
+    ).toEqual([effects[2]]);
   });
 
   test('Voltage、section範囲、Feverを除くsection番号をruntime条件で判定する', () => {
@@ -44,27 +51,27 @@ describe('DrawSuccessInduce', () => {
       embedded('12'),
     ]);
     expect(
-      resolveLiveDrawSuccessInduceEffect(
+      resolveLiveDrawSuccessInduceEffects(
         voltage,
         input({ voltage: { currentVoltage: 7n, timerSeconds: 0 } }),
         createLiveGenesisState(),
-      )?.id,
+      )[0]?.id,
     ).toBe('11');
     const rangeEffects = [root(6, 3), embedded('11'), embedded('12')];
     expect(
-      resolveLiveDrawSuccessInduceEffect(
+      resolveLiveDrawSuccessInduceEffects(
         createLiveDrawSuccessInduce(rangeEffects[0]!, rangeEffects),
         input({ currentSection: 3 }),
         createLiveGenesisState(),
-      )?.id,
+      )[0]?.id,
     ).toBe('12');
     const sectionEffects = [root(7, 2), embedded('11'), embedded('12')];
     expect(
-      resolveLiveDrawSuccessInduceEffect(
+      resolveLiveDrawSuccessInduceEffects(
         createLiveDrawSuccessInduce(sectionEffects[0]!, sectionEffects),
         input({ currentSection: 2, feverSection: 1 }),
         createLiveGenesisState(),
-      )?.id,
+      )[0]?.id,
     ).toBe('11');
   });
 
@@ -90,11 +97,11 @@ describe('DrawSuccessInduce', () => {
   ] as const)('条件種別%dはAPKの数値変換と実状態を使う', (type, value, override, expected) => {
     const effects = [root(type, value), embedded('11'), embedded('12')];
     expect(
-      resolveLiveDrawSuccessInduceEffect(
+      resolveLiveDrawSuccessInduceEffects(
         createLiveDrawSuccessInduce(effects[0]!, effects),
         input(override),
         createLiveGenesisState(),
-      )?.id,
+      )[0]?.id,
     ).toBe(expected);
   });
 

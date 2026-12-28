@@ -13,7 +13,7 @@ export type LiveHandPermanentEntry = Readonly<{
   cardInstanceId: number;
   parentEffectId: string;
   effect: LiveSkillEffect;
-  activeEffectId: string | null;
+  activeEffectIds: readonly string[];
 }>;
 
 export type LiveHandPermanentState = readonly LiveHandPermanentEntry[];
@@ -54,7 +54,7 @@ export function advanceLiveHandPermanentState(
   return {
     state: expected.map((entry) => ({
       ...entry,
-      activeEffectId: currentByKey.get(entryKey(entry))?.activeEffectId ?? null,
+      activeEffectIds: currentByKey.get(entryKey(entry))?.activeEffectIds ?? [],
     })),
     // LiveStartでも手札への進入は記録し、次の補充で初手の901が遅れて発動するのを防ぐ。
     activated: expected.filter(
@@ -110,7 +110,7 @@ function resolveLiveHandPermanentEntries(
         cardInstanceId,
         parentEffectId: effect.id,
         effect,
-        activeEffectId: null,
+        activeEffectIds: [],
       })),
     ...effects
       .filter((effect) => effect.actionType === 904)
@@ -118,7 +118,7 @@ function resolveLiveHandPermanentEntries(
         cardInstanceId,
         parentEffectId: permanent.id,
         effect: requireHandPermanentEffect(permanent, effects),
-        activeEffectId: null,
+        activeEffectIds: [],
       })),
   ];
 }
