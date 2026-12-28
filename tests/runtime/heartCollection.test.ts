@@ -8,6 +8,7 @@ import {
 const initialState: LiveScoreDisplayState = {
   totalScore: 100n,
   displayScore: 100n,
+  displayUpdatedAt: null,
   reportScores: [{ timeMilliseconds: 0, totalScore: 100n }],
   pendingDisplayUpdates: [],
 };
@@ -38,6 +39,7 @@ test('Live Heartは末尾からanimation後にtotal scoreとeventを同一frame�
   expect(result.state).toEqual({
     totalScore: 140n,
     displayScore: 100n,
+    displayUpdatedAt: null,
     reportScores: [
       { timeMilliseconds: 0, totalScore: 100n },
       { timeMilliseconds: 1000, totalScore: 100n },
@@ -65,6 +67,8 @@ test('Live display scoreは0.8秒後に更新しruntimeのLOVE形式を反映す
   expect(advanceLiveScoreDisplay(collected.state, 1.79).events).toEqual([]);
   const displayed = advanceLiveScoreDisplay(collected.state, 1.8);
   expect(displayed.state.displayScore).toBe(140n);
+  expect(displayed.state.displayUpdatedAt).toBe(1.8);
+  expect(advanceLiveScoreDisplay(displayed.state, 2).state.displayUpdatedAt).toBe(1.8);
   expect(displayed.events).toEqual([
     { kind: 'display-score-added', addScore: 40n, displayScore: 140n },
     { kind: 'score-text-updated', text: '140' },
@@ -105,6 +109,7 @@ test('消滅分を直ちに記録し、上限超過だけは表示も即時に�
   const overflow = collectLiveHearts(expired.state, { ...params, source: 'overflow' });
   if (overflow.kind !== 'collected') throw new Error('Missing overflow');
   expect(overflow.events).toHaveLength(2);
+  expect(overflow.state.displayUpdatedAt).toBe(2);
   expect(overflow.state.reportScores.at(-1)?.totalScore).toBe(180n);
   expect(overflow.state.totalScore).toBe(180n);
   expect(overflow.state.displayScore).toBe(140n);

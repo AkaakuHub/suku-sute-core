@@ -4,6 +4,7 @@ import { formatLiveLoveScore } from './scoreText.ts';
 export type LiveScoreDisplayState = Readonly<{
   totalScore: bigint;
   displayScore: bigint;
+  displayUpdatedAt: number | null;
   reportScores: readonly LivePlayReportScore[];
   pendingDisplayUpdates: readonly LivePendingScoreDisplayUpdate[];
 }>;
@@ -104,6 +105,7 @@ export function collectLiveHearts(
     state: {
       ...state,
       totalScore,
+      displayUpdatedAt: delay === 0 ? input.currentTimeSeconds : state.displayUpdatedAt,
       displayScore:
         delay === 0 ? state.displayScore + input.clientScore.addScore : state.displayScore,
       reportScores: appendLivePlayReportScore(
@@ -158,7 +160,12 @@ export function advanceLiveScoreDisplay(
   }
   return {
     events,
-    state: { ...state, displayScore, pendingDisplayUpdates },
+    state: {
+      ...state,
+      displayScore,
+      displayUpdatedAt: events.length ? currentTimeSeconds : state.displayUpdatedAt,
+      pendingDisplayUpdates,
+    },
   };
 }
 
@@ -171,6 +178,7 @@ function collectAnimationEvents(collectCount: number): LiveHeartCollectionEvent[
 }
 
 function validateState(state: LiveScoreDisplayState): void {
+  if (state.displayUpdatedAt !== null) validateTime(state.displayUpdatedAt);
   if (state.totalScore < 0n || state.displayScore < 0n) {
     throw new Error('Live score state is invalid');
   }
