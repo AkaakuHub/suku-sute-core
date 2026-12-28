@@ -109,10 +109,7 @@ export function addLiveGenesisGauge(
     currentGenesisEffectValue: current.effectValue,
   });
   if (delta === null) return state;
-  // APK5.1.0はmax(0, int32(現在値 + 増減量))。0x4325820のADD Wは
-  // 0x7FFF_FFFF(2,147,483,647) + 1で負に折り返し、0x43250D4で0になる。
-  // Webはmax(0, 現在値 + 増減量)を整数のまま保存し、上限を設けない。
-  const next = state.currentGauge + BigInt(delta);
+  const next = BigInt.asIntN(32, state.currentGauge + BigInt(delta));
   return { ...state, currentGauge: next < 0n ? 0n : next };
 }
 
