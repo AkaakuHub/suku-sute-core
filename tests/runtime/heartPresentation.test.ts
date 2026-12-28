@@ -118,8 +118,15 @@ test('Collectは収束中に1回跳躍し後半だけ0.5倍まで縮小する', 
   );
   expect(presentation?.rank).toBe(4);
   expect(presentation?.collectionProgress).toBe(0.75);
-  expect(presentation?.collectionJumpHeight).toBeCloseTo(Math.SQRT1_2 * 0.75);
+  expect(presentation?.collectionVerticalProgress).toBe(0.9375);
+  expect(presentation?.collectionJumpHeight).toBeCloseTo(0.5625);
   expect(presentation?.collectionScale).toBe(1);
+  const [shrinking] = projectLiveHeartPresentations(
+    [heart({ phase: 'collect', collectElapsedSeconds: 0.75 })],
+    2,
+    4,
+  );
+  expect(shrinking?.collectionScale).toBe(0.625);
 });
 
 test('スキルハートは手前から跳ねて待機位置で等倍になる', () => {

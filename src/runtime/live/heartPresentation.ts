@@ -6,6 +6,7 @@ export type LiveHeartPresentation = Readonly<{
   scale: number;
   alpha: number;
   collectionProgress: number;
+  collectionVerticalProgress: number;
   collectionScale: number;
   collectionJumpHeight: number;
 }>;
@@ -100,10 +101,12 @@ export function projectLiveHeartPresentations(
           0,
         ),
         collectionProgress: collectProgress.position,
+        collectionVerticalProgress: outQuad(collectProgress.position),
         collectionScale: collectProgress.scale,
         collectionJumpHeight:
           heart.phase === 'collect'
-            ? Math.sin(Math.PI * collectProgress.position) * heart.collectJumpHeight
+            ? outQuad(2 * Math.min(collectProgress.position, 1 - collectProgress.position)) *
+              heart.collectJumpHeight
             : 0,
       },
     ];
@@ -114,8 +117,8 @@ function collectionProgress(heart: LiveStageHeart): Readonly<{ position: number;
   if (heart.phase !== 'collect') return { position: 0, scale: 1 };
   const progress = Math.min(heart.collectElapsedSeconds / heart.collectMoveDurationSeconds, 1);
   return {
-    position: 1 - (1 - progress) ** 2,
-    scale: progress <= 0.5 ? 1 : 1 - (progress - 0.5),
+    position: outQuad(progress),
+    scale: 1 - 0.5 * outQuad(Math.max(0, 2 * progress - 1)),
   };
 }
 
