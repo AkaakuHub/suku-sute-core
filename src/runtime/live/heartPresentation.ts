@@ -4,6 +4,10 @@ import type { LiveHeartPosition, LiveStageHeart } from './heartTypes.ts';
 export type LiveHeartPresentation = Readonly<{
   rank: 0 | 1 | 2 | 3 | 4;
   position: LiveHeartPosition;
+  spawnStartPosition: LiveHeartPosition;
+  spawnElapsedSeconds: number;
+  collectElapsedSeconds: number;
+  thrown: boolean;
   scale: number;
   alpha: number;
   collectionProgress: number;
@@ -96,6 +100,10 @@ export function projectLiveHeartPresentations(
     return [
       {
         rank,
+        thrown,
+        spawnStartPosition: heart.spawnStartPosition,
+        spawnElapsedSeconds: heart.spawnElapsedSeconds,
+        collectElapsedSeconds: heart.collectElapsedSeconds,
         position,
         scale:
           thrown && spawnProgress < 1
